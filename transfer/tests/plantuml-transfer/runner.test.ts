@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { convertPlantumlSvg, renderPlantumlPages, type PlantumlExecutable } from '../../src/plantuml-transfer/index.js';
 import { dotFileAttribute, expandIncludes, readAdmitted, stripComments, type AdmissionFs } from '../../src/plantuml-transfer/includes.js';
+import { exampleLabels } from '../../scripts/example-labels.mjs';
 import { dotFileAttributeNames } from '../../src/plantuml-transfer/dot-lexicon.js';
 import { findPlantuml, plantumlEnvironment, reportedPages } from '../../src/plantuml-transfer/runner.js';
 
@@ -436,6 +437,17 @@ try {
 } catch {
   plantuml = undefined;
 }
+it('allows label wrapping across fonts without losing words or moving them to another link', () => {
+  const run = (id: string, text: string) => ({ id, type: 'text', text, customData: { plantuml: { part: 'label' } } });
+  const first = run('link:portal->identity/label', 'Requests identity');
+  const last = run('link:portal->identity/label-2', 'verification');
+  const reference = exampleLabels([run(first.id, 'Requests identity verification')]);
+  expect(exampleLabels([first, last])).toEqual(reference);
+  expect(exampleLabels([first])).not.toEqual(reference);
+  expect(exampleLabels([last, first])).not.toEqual(reference);
+  expect(exampleLabels([first, run('link:portal->mail/label', last.text)])).not.toEqual(reference);
+});
+
 describe.skipIf(!plantuml)(plantuml ? `live PlantUML ${plantuml.version}` : 'live PlantUML: skipped, no plantuml executable on PATH or in LOCUS_DRAW_PLANTUML', () => {
   it('renders each blind scenario to an SVG whose transfer matches the committed fixture', async () => {
     for (const id of ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10']) {
@@ -443,8 +455,14 @@ describe.skipIf(!plantuml)(plantuml ? `live PlantUML ${plantuml.version}` : 'liv
       const result = await renderPlantumlPages(source, { plantuml: plantuml! });
       expect(result.pages.map(page => page.page)).toEqual([1]);
       const live = convertPlantumlSvg(result.pages[0]!.svg), committed = convertPlantumlSvg(readFileSync(join(FIXTURES, `cases/case-${id}.svg`), 'utf8'));
-      expect(live.stats, id).toEqual(committed.stats);
-      if (plantuml!.version === '1.2026.6') expect(live.elements.map(element => element.id), id).toEqual(committed.elements.map(element => element.id));
+      expect(live.diagramType, id).toEqual(committed.diagramType);
+      expect(live.stats, id).toEqual({ ...committed.stats, texts: live.elements.filter(e => e.type === 'text').length });
+      expect(exampleLabels(live.elements), id).toEqual(exampleLabels(committed.elements));
+      if (plantuml!.version === '1.2026.6') {
+        const shapes = (page: typeof live) => page.elements.filter(e => e.type !== 'text').map(e => e.id);
+        expect(shapes(live), id).toEqual(shapes(committed));
+        expect(new Set(live.elements.map(e => e.id)).size, id).toBe(live.elements.length);
+      }
     }
   }, 120000);
 

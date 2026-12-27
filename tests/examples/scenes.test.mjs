@@ -69,3 +69,31 @@ test('the booking example retains the two named rectangles and their bound reque
     && item.startBinding?.elementId === find('form').id && item.endBinding?.elementId === find('api').id));
   assert(elements.some(item => item.text === 'Reserve seat'));
 });
+
+test('the C4 worker has equal peer rectangles and passes the message down to the external gateway', () => {
+  const { elements } = JSON.parse(read('examples/catalog/c4-component.excalidraw'));
+  const frame = name => {
+    const item = elements.find(e => e.type === 'rectangle' && e.customData?.plantuml?.name === name);
+    assert(item, 'Missing rectangle for ' + name);
+    return item;
+  };
+  const peers = ['job_input', 'formatter', 'delivery_adapter'].map(id => frame('notifications.worker.' + id));
+  const worker = frame('notifications.worker');
+  const system = frame('notifications');
+  const gateway = frame('sms_gateway');
+  for (const peer of peers) {
+    assert.equal(peer.roundness, null);
+    assert.equal(peer.width, peers[0].width);
+    assert.equal(peer.height, peers[0].height);
+    assert(peer.y >= worker.y && peer.y + peer.height <= worker.y + worker.height);
+    assert(peer.x >= worker.x && peer.x + peer.width <= worker.x + worker.width);
+  }
+  assert(gateway.y > system.y + system.height);
+  const arrows = elements.filter(item => item.type === 'arrow');
+  assert.equal(arrows.length, 3);
+  for (const [index, from] of peers.entries()) {
+    const to = peers[index + 1] ?? gateway;
+    assert(to.y > from.y + from.height, from.id + ' should precede ' + to.id);
+    assert(arrows.some(arrow => arrow.startBinding?.elementId === from.id && arrow.endBinding?.elementId === to.id));
+  }
+});

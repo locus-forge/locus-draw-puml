@@ -29,7 +29,8 @@ const checkPng = async file => {
 };
 
 const tools = invoke(["doctor"]);
-assert.ok(tools.chromium && tools.plantuml && tools.graphviz, "Install Chromium, PlantUML and Graphviz for the installed check.");
+const missing = ["chromium", "plantuml", "graphviz"].filter(name => !tools[name]);
+assert.equal(missing.length, 0, `Installed CLI could not use ${missing.join(", ")}. Doctor reported ${JSON.stringify(tools)}`);
 
 const graph = "digraph Request {\n  Client -> API;\n}";
 await writeFile("request graph.puml", "@startdot\n" + graph + "\n@enddot\n");

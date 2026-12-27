@@ -17,7 +17,7 @@
       "question": "Who uses the permit portal and which external services does it call?",
       "directive": "@startuml",
       "use": "Start with the person who initiates the work. Give the system in scope a short responsibility and name each outside dependency. Label every relationship with an action from the caller’s perspective.",
-      "limits": "The standard C4 library supplies the person glyph and card sizes. Check that the documentation renderer bundles C4 and allows standard includes.",
+      "limits": "The C4 library supplies the person glyph and card sizes. Check that the host bundles C4 and allows standard includes. This example reads left to right so both external calls can branch from the same portal.",
       "related": [
         "c4-container",
         "sequence"
@@ -34,7 +34,7 @@
       "question": "Which running units handle a loan request and where is it stored?",
       "directive": "@startuml",
       "use": "Put independently deployed applications and stores inside a named system boundary. Put the technology on each unit and the protocol on the relationship. Connect the units themselves.",
-      "limits": "A class or in-process function belongs in a component view. Keep one principal dependency per pair and use a sequence for individual messages.",
+      "limits": "Keep in-process components in their own view. Group the applications and stores that belong to the system inside its boundary. The three units here read left to right. Keep the database symbol distinct from the applications.",
       "related": [
         "c4-context",
         "c4-component"
@@ -50,8 +50,8 @@
       "category": "architecture",
       "question": "Which components deliver an SMS and which call leaves the system?",
       "directive": "@startuml",
-      "use": "Open one container and show the responsibilities within it. Give each component a single purpose. Put external collaborators beyond the system boundary and label calls that cross it.",
-      "limits": "Name only verified technologies. If several components run independently, the diagram may be mixing component and container levels.",
+      "use": "Open one container and show how its components share the work. Keep other running services outside that container and external systems beyond the system boundary. Follow the message from Job Input down to Delivery Adapter, then across both boundaries to SMS Gateway.",
+      "limits": "Give peer components the same rectangular shape, width and height. Start with a shared minimum width and matching line counts. Compare the rendered frames and check the longest label for clipping. Longer text can still expand a frame. People, stores, external systems and boundaries keep their own shapes and sizes. Include only verified technology and protocol names.",
       "related": [
         "c4-container",
         "sequence"

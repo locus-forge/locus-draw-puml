@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { readPreview } from './catalog/render.mjs';
 import { checkProfile } from '../transfer/scripts/check-profile.mjs';
+import { exampleLabels } from '../transfer/scripts/example-labels.mjs';
 
 const run = promisify(execFile);
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -44,17 +45,15 @@ assert(selected.length, 'No examples to rebuild');
 // and directed connections stable even when their coordinates change.
 function meaning(scene) {
   const names = new Set();
-  const labels = [];
   const arrows = [];
   for (const element of scene.elements) {
     const name = element.customData?.plantuml?.name;
     if (name) names.add(name);
-    if (element.type === 'text') labels.push((element.originalText ?? element.text).replace(/\s+/g, ' ').trim());
     if (element.type === 'arrow') arrows.push(JSON.stringify([
       element.startBinding?.elementId, element.endBinding?.elementId, element.startArrowhead, element.endArrowhead,
     ]));
   }
-  return { names: [...names].sort(), labels: labels.sort(), arrows: arrows.sort() };
+  return { names: [...names].sort(), labels: exampleLabels(scene.elements), arrows: arrows.sort() };
 }
 
 async function readExampleScene(path) {

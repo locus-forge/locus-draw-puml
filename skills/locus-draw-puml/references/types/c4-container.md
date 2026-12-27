@@ -23,8 +23,9 @@ Rel(web, api, "Requests a loan", "HTTPS")
 
 ## Limits
 
-A class or in-process function belongs in a component view. Keep one principal
-dependency per pair and use a sequence for individual messages.
+Keep in-process components in their own view. Group the applications and
+stores that belong to the system inside its boundary. The three units here
+read left to right. Keep the database symbol distinct from the applications.
 
 ## Related types
 

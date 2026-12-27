@@ -21,8 +21,9 @@ Rel(visitor, portal, "Submits details")
 
 ## Limits
 
-The standard C4 library supplies the person glyph and card sizes. Check that the
-documentation renderer bundles C4 and allows standard includes.
+The C4 library supplies the person glyph and card sizes. Check that the host
+bundles C4 and allows standard includes. This example reads left to right
+so both external calls can branch from the same portal.
 
 ## Related types
 

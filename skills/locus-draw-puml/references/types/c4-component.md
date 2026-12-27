@@ -4,54 +4,61 @@
 
 ## When to use it
 
-Open one container and show the responsibilities within it. Give each component a
-single purpose. Put external collaborators beyond the system boundary and label
-calls that cross it.
+Open one container and show how its components share the work. Keep other
+running services outside that container and external systems beyond the system
+boundary. Follow the message from Job Input down to Delivery Adapter, then
+across both boundaries to SMS Gateway.
 
 ## Minimal source
 
 ```plantuml
 @startuml
 !include <C4/C4_Component>
+UpdateRelStyle("#000000", "#52647A")
+UpdateElementStyle("external_system", $bgColor="#576B7D")
+<style>
+.component {
+  MinimumWidth 212
+}
+</style>
 System_Boundary(notifications, "Notification Service") {
   Container_Boundary(worker, "Notification Worker") {
+    Component(formatter, "Message Formatter", "", "Prepares content")
     Component(adapter, "Delivery Adapter", "", "Sends content")
   }
 }
 System_Ext(gateway, "SMS Gateway")
+Rel(formatter, adapter, "Passes content")
 Rel(adapter, gateway, "Sends content", "HTTPS")
 @enduml
 ```
 
 ## Limits
 
-Name only verified technologies. If several components run independently, the
-diagram may be mixing component and container levels.
+Give peer components the same rectangular shape, width and height. Start with
+a shared minimum width and matching line counts. Compare the rendered frames
+and check the longest label for clipping. Longer text can still expand a frame.
+People, stores, external systems and boundaries keep their own shapes and
+sizes. Include only verified technology and protocol names.
 
 ## Related types
 
-Use [C4 container](c4-container.md) for separate deployments. Use
-[sequence](sequence.md) when the reader needs the timing or repeated messages
-between the parts.
+Use [C4 containers](c4-container.md) for separate deployments or a
+[sequence](sequence.md) for the timing of calls and replies. Before changing
+an existing component view, [trace the affected paths](../authoring.md).
 
 ## Full example
 
-![C4 components example](../../assets/types/c4-component/plantuml.png)
+![Three worker components pass the message down to the external SMS Gateway.](../../assets/types/c4-component/plantuml.png)
 
 Line numbers refer to the [complete source](../../assets/types/c4-component/plantuml.puml).
 
 | Lines | What they do |
 | --- | --- |
-| 1–2 | Opens a UML diagram and loads C4's component library and boundary helpers. |
-| 4–6 | Titles the delivery story, favors left-to-right reading, and disables shadows. |
-| 7 | Gives outside systems a muted fill. |
-| 8 | Overrides C4's default `#666666` gray relation labels with crisp black text and slate-gray arrows. |
-| 10–11 | Opens the system boundary and nests the running worker inside it. |
-| 12 | Names Job Input and gives it the ingress responsibility. An empty technology slot keeps the description in the fourth argument. |
-| 13 | Gives Message Formatter the content preparation responsibility. |
-| 14 | Gives Delivery Adapter the outbound responsibility. |
-| 15–17 | Closes both boundaries before declaring the external SMS Gateway. |
-| 19 | Routes the input message to the formatter. |
-| 20 | Passes prepared content from the formatter to the adapter. |
-| 21 | Crosses both boundaries from Delivery Adapter to SMS Gateway over HTTPS. |
-| 22 | Closes the diagram. |
+| 1–2 | Open the diagram and load the C4 component library. |
+| 4–7 | Title the delivery flow, remove shadows, mute the external system fill and set black labels on slate arrows. |
+| 9–13 | Set `MinimumWidth 212` for components. Each description fits on one line here. Check both dimensions after changing the text. |
+| 15–21 | Nest Notification Worker inside Notification Service. Declare the three components in delivery order, keeping the technology argument empty so the description occupies the fourth slot. |
+| 22 | Put SMS Gateway outside both boundaries. |
+| 24–26 | Pass the message down the chain. Wrap the middle label inside the worker and specify HTTPS only on the external call. |
+| 27 | Close the diagram. |

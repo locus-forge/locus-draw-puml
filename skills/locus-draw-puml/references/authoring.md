@@ -51,6 +51,38 @@ the documentation build, especially for the chart syntax.
 | `@startdot` | Layouts that require DOT attributes or explicit coordinates | Install Graphviz. The treemap, Venn diagram and Wardley map use `patchwork`, `neato` and `nop2` respectively. |
 | `@startchart` | Bars, lines and scatter plots | Check axis units, gaps, scale and category order against the input data. |
 
+## Choose a reading direction
+
+Preserve a supplied composition and any requested order, page limits or
+meaningful axes such as owners and dates. For a new directed view, identify
+the trigger and outcome first. Start at the top and advance down the page.
+Use left to right when it makes the path easier to follow. A static inventory
+only needs the documented dependencies.
+
+Keep branches near the decision or join and helpers beside their callers.
+Send replies and retries to their actual recipients. Follow each decision
+to the actor who applies it. If a reader has to double back to find the next
+forward step, adjust the branch and render again. On a scrollable page, allow
+a long path to extend beyond one screen at reading size.
+
+## Change a C4 component view
+
+1. Trace the affected routes in the current diagram and code. Include other
+   entries that share a decision, state owner or external effect.
+2. Place the changed handoff first, connecting its trigger to the action it
+   enables. Show who receives a verdict, how a result returns and who records
+   it. Label required ordering explicitly, such as “notify after saving”.
+3. Add existing alternatives at their real branches and joins. Keep one alias
+   per shared component. Mark proposed components and links, including new
+   links between existing parts. Identify any assumptions about ownership.
+4. Give peer components, including proposed ones, equal rectangular frames.
+   Fit the longest necessary label, keep the same number of text lines and
+   give branches their own space. The [component example](types/c4-component.md)
+   sets a minimum width. Check the rendered widths and heights after any
+   change to the labels, font or renderer.
+5. Hide the proposed changes and trace the current routes again. Restore
+   them and follow the new handoff to its effect without reversing direction.
+
 ## Make the result readable
 
 - Start with one statement the diagram should support. Choose the smallest

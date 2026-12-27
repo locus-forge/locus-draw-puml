@@ -2,11 +2,11 @@
 title: "Transfer a PlantUML diagram to Excalidraw"
 type: guide
 status: active
-updated: "2026-12-27T22:11:13Z"
-source_commit: "39664c9f7da6"
-update_event: "created"
-context: "changes=L files=13"
-description: "Export ordinary diagrams, set grid positions and attach details."
+updated: "2026-12-27T23:08:22Z"
+source_commit: "f5f094ad50bf"
+update_event: "user_request"
+context: "changes=L files=15"
+description: "Preserve the source layout, adjust individual positions when needed and attach details."
 ---
 
 # Transfer a PlantUML diagram to Excalidraw
@@ -14,8 +14,10 @@ description: "Export ordinary diagrams, set grid positions and attach details."
 Use the [native examples](../catalog/README.md) directly in documentation
 that renders PlantUML. When a reader needs to move shapes and edit labels,
 the optional transfer package converts PlantUML’s SVG pages into editable
-objects. Existing C4 sources with `LM_*` declarations or schema-v1 JSON use
-the [legacy builder](../legacy/index.md).
+objects. Preserve the supplied composition, reading direction and boundaries.
+For a new directed diagram, [plan the path in the source](../../skills/locus-draw-puml/references/authoring.md#choose-a-reading-direction)
+before conversion. Existing C4 sources with `LM_*` declarations or schema-v1
+JSON use the [legacy builder](../legacy/index.md).
 
 ## Build and compare two outputs
 
@@ -48,10 +50,16 @@ for file limits, browser options and timeouts.
 
 ## Move a named shape
 
-For a new diagram, build the ordinary source first. Read `<stem>.grid.json`
-and identify the shape by its `name`. Use the full alias, Graphviz node
-name or unique last dotted segment. Quote names containing spaces.
-Place each record on its own line inside the intended diagram or page.
+Inspect the native layout first. Adjust a position only to repair a specific
+handoff or honor an explicit placement request. Keep the remaining elements
+in their original positions. For example, the [C4 component source](../../skills/locus-draw-puml/assets/types/c4-component/plantuml.puml)
+already orders its three components from top to bottom. Its [editable scene](../../examples/catalog/c4-component.excalidraw)
+needs no placement records.
+
+For an adjustment, read `<stem>.grid.json` from an initial build and identify
+the shape by its `name`. Use the full alias, Graphviz node name or unique last
+dotted segment. Quote names containing spaces. Place each record on its own
+line inside the intended diagram or page.
 
 ```plantuml
 'draw: grid step (122, 105)
@@ -115,9 +123,10 @@ blocks join with two newlines. A target allows 16,384 characters and 16
 [portable citations](../legacy/source-schema.md#citations-and-relationship-text).
 Quote values containing commas. Put URLs in the CommonMark text.
 
-Use the same names as for placement. A displayed label can differ from
-its alias. Links without a unique identity and unnamed activity steps
-cannot carry these records. Attach their context to a named endpoint.
+Use the same names as for [position adjustments](#move-a-named-shape).
+A displayed label can differ from its alias. Links without a unique
+identity and unnamed activity steps cannot carry these records. Attach
+their context to a named endpoint.
 The [details contract](../../transfer/docs/contract.md#details-and-sources)
 lists the report fields. The [legacy language](../legacy/plantuml-macros.md#details-blocks)
 has a separate form for details on relations.
@@ -129,8 +138,10 @@ has a separate form for details on relations.
    Use [literal local includes](../../transfer/docs/contract.md#input-files-and-tools)
    or standard-library includes. Remote or computed reads fail.
 2. Inspect `diagnostics.json` for `officialScene`, `officialRestore` and the
-   expected pages. Compare the native image with the exported scene at the
-   intended reading size. Check the [style](style.md) if type or wrapping differs.
+   expected pages. Compare the native image with the exported scene at
+   reading size. On a large canvas, inspect each part at that scale even
+   when the whole diagram spans several screens. Check the [style](style.md)
+   if type or wrapping differs.
 3. Trace each arrow. For `TRANSFER_UNBOUND_END`, move the endpoint in the
    editor and check which part follows. After a placement, inspect
    `DRAW_PLACE_OVERLAP` and `DRAW_LINK_CROSSING` warnings visually.

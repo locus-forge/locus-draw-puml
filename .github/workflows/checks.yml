@@ -99,15 +99,31 @@ jobs:
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
             $dot = Get-Item "$env:ProgramFiles/Graphviz/bin/dot.exe"
           }
-          $dotPath = if ($dot -is [System.IO.FileInfo]) { $dot.FullName } else { $dot.Source }
-          "GRAPHVIZ_DOT=$dotPath" >> $env:GITHUB_ENV
-          "LOCUS_DRAW_PLANTUML=$env:RUNNER_TEMP/PlantUML/PlantUML.exe" >> $env:GITHUB_ENV
-      - name: Verify both installed authoring modes
+          $env:GRAPHVIZ_DOT = if ($dot -is [System.IO.FileInfo]) { $dot.FullName } else { $dot.Source }
+          $env:LOCUS_DRAW_PLANTUML = Join-Path $env:RUNNER_TEMP 'PlantUML/PlantUML.exe'
+          & $env:GRAPHVIZ_DOT -V
+          if ($LASTEXITCODE -ne 0) { throw "Graphviz failed to start at $env:GRAPHVIZ_DOT" }
+          & $env:LOCUS_DRAW_PLANTUML --version
+          if ($LASTEXITCODE -ne 0) { throw "PlantUML version check failed at $env:LOCUS_DRAW_PLANTUML" }
+          "GRAPHVIZ_DOT=$env:GRAPHVIZ_DOT" >> $env:GITHUB_ENV
+          "LOCUS_DRAW_PLANTUML=$env:LOCUS_DRAW_PLANTUML" >> $env:GITHUB_ENV
+      - name: Install test dependencies and the matching Chromium build
         working-directory: transfer
         shell: pwsh
         run: |
           npm ci --no-audit --no-fund
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node node_modules/playwright-core/cli.js install --no-shell chromium
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $chrome = node -p "require('playwright-core').chromium.executablePath()"
+          if ($LASTEXITCODE -ne 0 -or !(Test-Path -LiteralPath $chrome -PathType Leaf)) {
+            throw "Playwright Chromium executable missing at $chrome"
+          }
+          "CHROMIUM_PATH=$chrome" >> $env:GITHUB_ENV
+      - name: Verify both installed authoring modes
+        working-directory: transfer
+        shell: pwsh
+        run: |
           npm run build
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           npm run test:installed

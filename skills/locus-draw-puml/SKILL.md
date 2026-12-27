@@ -14,12 +14,16 @@ UML class, C4 or sequence diagram alone does not select this skill.
 2. Pick one [example by question](references/index.md). For common requests,
    go straight to [sequence](references/types/sequence.md),
    [C4 context](references/types/c4-context.md),
+   [C4 components](references/types/c4-component.md),
    [class](references/types/uml-class.md),
    [flowchart](references/types/branching-process.md) or
    [state machine](references/types/state-machine.md).
 3. Start with that guide’s small example or copy its complete source. Replace
    all sample facts. Keep stable aliases, match the document’s language and
-   split unrelated questions into separate views.
+   split unrelated questions into separate views. Preserve a supplied layout.
+   For a new directed view, follow the main path down from entry to outcome.
+   Use left to right when clearer or requested. For a component change,
+   [trace the affected paths](references/authoring.md) before placing branches.
 4. Save UTF-8 source with its original matching start and end directives.
    Follow the host’s convention for embedded diagrams. For a Markdown host
    that accepts complete PlantUML files, use a `plantuml` fence containing the

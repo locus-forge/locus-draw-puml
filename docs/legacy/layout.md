@@ -2,10 +2,10 @@
 title: "Legacy placement and routing"
 type: guide
 status: active
-updated: "2026-12-27T22:11:12Z"
-source_commit: "39664c9f7da6"
-update_event: "created"
-context: "changes=L files=13"
+updated: "2026-12-27T23:08:23Z"
+source_commit: "f5f094ad50bf"
+update_event: "user_request"
+context: "changes=L files=15"
 description: "Place cards and repair routes in compatibility mode."
 ---
 
@@ -13,17 +13,21 @@ description: "Place cards and repair routes in compatibility mode."
 
 [Legacy builds](index.md) · [Layout fields](source-schema.md#layout) · [Macro syntax](plantuml-macros.md#layout)
 
-Start with the path the reader must follow from entry to outcome. Place
-helpers near the steps that call them and stores near their readers or
-writers. Choose the [card profile](cards.md#profiles) before setting gaps.
-Inspect the exported PNG at reading size after each layout change.
+Preserve the layout of an existing source unless a change is requested.
+For a new directed view, start at the top and follow the path down to
+the outcome. Use left to right when clearer or requested. Place helpers
+beside their callers and stores near their writers. Leave room for labels
+and returns, even if the path extends past one screen at reading size.
+Choose the [card profile](cards.md#profiles) before setting gaps. Recheck
+the rendered paths and labels at reading size after each adjustment.
 
 ## Declared main reading path
 
-In automatic mode, `LM_MainPath("entry process result")` puts the ordered
-nodes on one row. Add `LAYOUT_TOP_DOWN()` for a column. A graph without a
-declared path defaults to top-to-bottom placement. Use `LAYOUT_LEFT_RIGHT()`
-or `LAYOUT_LANDSCAPE()` to request horizontal flow.
+For a downward path in automatic mode, pair `LM_MainPath("entry process result")`
+with `LAYOUT_TOP_DOWN()`. The legacy engine puts a declared path on one row
+when the direction is omitted. Without a declared path it defaults to
+top-to-bottom placement. Use `LAYOUT_LEFT_RIGHT()` or `LAYOUT_LANDSCAPE()`
+to request horizontal flow.
 
 The declaration can precede the nodes. Include at least two distinct known
 IDs. The JSON equivalent is root `mainPath: ["entry", "process", "result"]`.
@@ -45,7 +49,8 @@ the path span. Check the entry and outcome after adding hints.
 
 ## Cells and explicit positions
 
-Choose one mode for the entire diagram.
+Start with automatic placement for a new diagram. Reserve manual cells for
+supplied positions or requested axes. Choose one mode for the entire diagram.
 
 | Mode | Placement |
 | --- | --- |
