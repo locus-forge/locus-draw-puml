@@ -1,0 +1,339 @@
+{
+  "type": "excalidraw",
+  "version": 2,
+  "source": "locus-draw",
+  "elements": [
+    {
+      "id": "canvas",
+      "type": "rectangle",
+      "x": 0,
+      "y": 0,
+      "width": 367.31739999999996,
+      "height": 170,
+      "angle": 0,
+      "strokeColor": "transparent",
+      "backgroundColor": "#FFFFFF",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [],
+      "frameId": null,
+      "index": "a0",
+      "roundness": null,
+      "seed": 51847793,
+      "version": 1,
+      "versionNonce": 1686314555,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": true,
+      "customData": {
+        "plantuml": {
+          "kind": "canvas",
+          "part": "canvas"
+        }
+      }
+    },
+    {
+      "id": "entity:form/shape",
+      "type": "rectangle",
+      "x": 7,
+      "y": 7,
+      "width": 111.875,
+      "height": 36.4883,
+      "angle": 0,
+      "strokeColor": "#181818",
+      "backgroundColor": "#F1F1F1",
+      "fillStyle": "solid",
+      "strokeWidth": 0.5,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [
+        "group:entity:form"
+      ],
+      "frameId": null,
+      "index": "a1",
+      "roundness": {
+        "type": 3,
+        "value": 2.5
+      },
+      "seed": 260303572,
+      "version": 1,
+      "versionNonce": 565352214,
+      "isDeleted": false,
+      "boundElements": [
+        {
+          "id": "link:form->api/arrow",
+          "type": "arrow"
+        }
+      ],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "customData": {
+        "plantuml": {
+          "kind": "entity",
+          "part": "shape",
+          "name": "form"
+        }
+      }
+    },
+    {
+      "id": "entity:form/text",
+      "type": "text",
+      "x": 21.6962890625,
+      "y": 18.7049265625,
+      "width": 82.482421875,
+      "height": 16.099999999999998,
+      "angle": 0,
+      "strokeColor": "#000000",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [
+        "group:entity:form"
+      ],
+      "frameId": null,
+      "index": "a2",
+      "roundness": null,
+      "seed": 1209767420,
+      "version": 1,
+      "versionNonce": 1361122814,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "customData": {
+        "plantuml": {
+          "kind": "entity",
+          "part": "text",
+          "name": "form"
+        }
+      },
+      "text": "Booking form",
+      "fontSize": 14,
+      "fontFamily": 2,
+      "textAlign": "left",
+      "verticalAlign": "top",
+      "containerId": null,
+      "originalText": "Booking form",
+      "autoResize": true,
+      "lineHeight": 1.15
+    },
+    {
+      "id": "entity:api/shape",
+      "type": "rectangle",
+      "x": 256.5576,
+      "y": 111.99999999999999,
+      "width": 100.7598,
+      "height": 36.4883,
+      "angle": 0,
+      "strokeColor": "#181818",
+      "backgroundColor": "#F1F1F1",
+      "fillStyle": "solid",
+      "strokeWidth": 0.5,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [
+        "group:entity:api"
+      ],
+      "frameId": null,
+      "index": "a3",
+      "roundness": {
+        "type": 3,
+        "value": 2.5
+      },
+      "seed": 440068270,
+      "version": 1,
+      "versionNonce": 1408254064,
+      "isDeleted": false,
+      "boundElements": [
+        {
+          "id": "link:form->api/arrow",
+          "type": "arrow"
+        }
+      ],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "customData": {
+        "plantuml": {
+          "kind": "entity",
+          "part": "shape",
+          "name": "api"
+        }
+      }
+    },
+    {
+      "id": "entity:api/text",
+      "type": "text",
+      "x": 268.41357421875,
+      "y": 123.70492656249999,
+      "width": 77.0478515625,
+      "height": 16.099999999999998,
+      "angle": 0,
+      "strokeColor": "#000000",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [
+        "group:entity:api"
+      ],
+      "frameId": null,
+      "index": "a4",
+      "roundness": null,
+      "seed": 648214326,
+      "version": 1,
+      "versionNonce": 667850008,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "customData": {
+        "plantuml": {
+          "kind": "entity",
+          "part": "text",
+          "name": "api"
+        }
+      },
+      "text": "Booking API",
+      "fontSize": 14,
+      "fontFamily": 2,
+      "textAlign": "left",
+      "verticalAlign": "top",
+      "containerId": null,
+      "originalText": "Booking API",
+      "autoResize": true,
+      "lineHeight": 1.15
+    },
+    {
+      "id": "link:form->api/arrow",
+      "type": "arrow",
+      "x": 105.33342952380954,
+      "y": 43.4883,
+      "width": 159.20814095238094,
+      "height": 68.51169999999999,
+      "angle": 0,
+      "strokeColor": "#181818",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [
+        "group:link:form->api"
+      ],
+      "frameId": null,
+      "index": "a5",
+      "roundness": null,
+      "seed": 1473750234,
+      "version": 1,
+      "versionNonce": 673512172,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "customData": {
+        "plantuml": {
+          "kind": "link",
+          "part": "arrow",
+          "from": "form",
+          "to": "api"
+        }
+      },
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          159.20814095238094,
+          68.51169999999999
+        ]
+      ],
+      "lastCommittedPoint": null,
+      "startBinding": {
+        "elementId": "entity:form/shape",
+        "focus": -1.3501776178019214e-16,
+        "gap": 1
+      },
+      "endBinding": {
+        "elementId": "entity:api/shape",
+        "focus": -1.1860960555499587e-15,
+        "gap": 1
+      },
+      "startArrowhead": null,
+      "endArrowhead": "triangle",
+      "elbowed": false
+    },
+    {
+      "id": "link:form->api/label",
+      "type": "text",
+      "x": 157.87212858152344,
+      "y": 44.17267902841219,
+      "width": 76.5908203125,
+      "height": 14.95,
+      "angle": 0,
+      "strokeColor": "#000000",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [
+        "group:link:form->api"
+      ],
+      "frameId": null,
+      "index": "a6",
+      "roundness": null,
+      "seed": 1374862457,
+      "version": 1,
+      "versionNonce": 462598403,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "customData": {
+        "plantuml": {
+          "kind": "link",
+          "part": "label",
+          "from": "form",
+          "to": "api"
+        }
+      },
+      "text": "Reserve seat",
+      "fontSize": 13,
+      "fontFamily": 2,
+      "textAlign": "left",
+      "verticalAlign": "top",
+      "containerId": null,
+      "originalText": "Reserve seat",
+      "autoResize": true,
+      "lineHeight": 1.15
+    }
+  ],
+  "appState": {
+    "exportEmbedScene": false,
+    "exportBackground": true,
+    "viewBackgroundColor": "#FFFFFF",
+    "exportWithDarkMode": false
+  },
+  "files": {}
+}

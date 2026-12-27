@@ -1,0 +1,818 @@
+{
+  "schemaVersion": 1,
+  "title": "Locus Draw PUML",
+  "families": [
+    "Systems and data",
+    "Work and time",
+    "Relationships and dependencies",
+    "Measurements and comparisons",
+    "Objects and spatial regions"
+  ],
+  "examples": [
+    {
+      "slug": "c4-context",
+      "name": "C4 context",
+      "family": "Systems and data",
+      "category": "architecture",
+      "question": "Who uses the permit portal and which external services does it call?",
+      "directive": "@startuml",
+      "use": "Start with the person who initiates the work. Give the system in scope a short responsibility and name each outside dependency. Label every relationship with an action from the caller’s perspective.",
+      "limits": "The standard C4 library supplies the person glyph and card sizes. Check that the documentation renderer bundles C4 and allows standard includes.",
+      "related": [
+        "c4-container",
+        "sequence"
+      ],
+      "guidePath": "skills/locus-draw-puml/references/types/c4-context.md",
+      "sourcePath": "skills/locus-draw-puml/assets/types/c4-context/plantuml.puml",
+      "pngPath": "skills/locus-draw-puml/assets/types/c4-context/plantuml.png"
+    },
+    {
+      "slug": "c4-container",
+      "name": "C4 containers",
+      "family": "Systems and data",
+      "category": "architecture",
+      "question": "Which running units handle a loan request and where is it stored?",
+      "directive": "@startuml",
+      "use": "Put independently deployed applications and stores inside a named system boundary. Put the technology on each unit and the protocol on the relationship. Connect the units themselves.",
+      "limits": "A class or in-process function belongs in a component view. Keep one principal dependency per pair and use a sequence for individual messages.",
+      "related": [
+        "c4-context",
+        "c4-component"
+      ],
+      "guidePath": "skills/locus-draw-puml/references/types/c4-container.md",
+      "sourcePath": "skills/locus-draw-puml/assets/types/c4-container/plantuml.puml",
+      "pngPath": "skills/locus-draw-puml/assets/types/c4-container/plantuml.png"
+    },
+    {
+      "slug": "c4-component",
+      "name": "C4 components",
+      "family": "Systems and data",
+      "category": "architecture",
+      "question": "Which components deliver an SMS and which call leaves the system?",
+      "directive": "@startuml",
+      "use": "Open one container and show the responsibilities within it. Give each component a single purpose. Put external collaborators beyond the system boundary and label calls that cross it.",
+      "limits": "Name only verified technologies. If several components run independently, the diagram may be mixing component and container levels.",
+      "related": [
+        "c4-container",
+        "sequence"
+      ],
+      "guidePath": "skills/locus-draw-puml/references/types/c4-component.md",
+      "sourcePath": "skills/locus-draw-puml/assets/types/c4-component/plantuml.puml",
+      "pngPath": "skills/locus-draw-puml/assets/types/c4-component/plantuml.png"
+    },
+    {
+      "slug": "architecture-delta",
+      "name": "Architecture delta",
+      "family": "Systems and data",
+      "category": "architecture-delta",
+      "question": "Which service and connection change when the indexer is replaced?",
+      "directive": "@startuml",
+      "use": "Put the same path in two snapshots. Use a stable key in the label for each continuing service, a unique alias for each occurrence and a short ledger for additions, removals and changed interfaces.",
+      "limits": "The hidden link controls ordering only. Use visible marks for additions and removals so both states remain legible in grayscale.",
+      "related": [
+        "c4-component"
+      ],
+      "guidePath": "skills/locus-draw-puml/references/types/architecture-delta.md",
+      "sourcePath": "skills/locus-draw-puml/assets/types/architecture-delta/plantuml.puml",
+      "pngPath": "skills/locus-draw-puml/assets/types/architecture-delta/plantuml.png"
+    },
+    {
+      "slug": "it-state",
+      "name": "IT current state",
+      "family": "Systems and data",
+      "category": "it-state",
+      "question": "Which owners share the live warehouse?",
+      "directive": "@startuml",
+      "use": "Name the owning team on each boundary and show shared systems once. Label each active interface with the real payload or schedule.",
+      "limits": "This is an inventory at one point in time. Add an observation date when ownership may change.",
+      "related": [
+        "c4-context"
+      ],
+      "guidePath": "skills/locus-draw-puml/references/types/it-state.md",
+      "sourcePath": "skills/locus-draw-puml/assets/types/it-state/plantuml.puml",
+      "pngPath": "skills/locus-draw-puml/assets/types/it-state/plantuml.png"
+    },
+    {
+      "slug": "nested",
+      "name": "Nested systems",
+      "family": "Systems and data",
+      "category": "nested",
+      "question": "Where does a request cross an ownership boundary?",
+      "directive": "@startuml",
+      "use": "Nest packages to show the owner and system around each service. Connect the services so the reader can follow the call out of one boundary into the other.",
+      "limits": "Nesting signals containment. Use a deployment view if the reader needs host instances, network ports or replicas.",
+      "related": [
+        "c4-container"
+      ],
+      "guidePath": "skills/locus-draw-puml/references/types/nested.md",
+      "sourcePath": "skills/locus-draw-puml/assets/types/nested/plantuml.puml",
+      "pngPath": "skills/locus-draw-puml/assets/types/nested/plantuml.png"
+    },
+    {
+      "slug": "layers",
+      "name": "Layer stack",
+      "family": "Systems and data",
+      "category": "layers",
+      "question": "Which layer owns each component and which calls cross layers?",
+      "directive": "@startuml",
+      "use": "Group components by abstraction level, choose a single reading direction and label the calls between levels. Place each component in just one layer.",
+      "limits": "The gaps between layers have no quantitative scale. Explain deliberate dependencies that skip a layer.",
+      "related": [
+        "c4-component"
+      ],
+      "guidePath": "skills/locus-draw-puml/references/types/layers.md",
+      "sourcePath": "skills/locus-draw-puml/assets/types/layers/plantuml.puml",
+      "pngPath": "skills/locus-draw-puml/assets/types/layers/plantuml.png"
+    },
+    {
+      "slug": "high-level",
+      "name": "High-level overview",
+      "family": "Systems and data",
+      "category": "high-level",
+      "question": "How do order events become a report for the analyst?",
+      "directive": "@startuml",
+      "use": "Show one path from source to result. Put the work inside one cluster boundary and keep only the units necessary to explain the transformation.",
+      "limits": "The overview omits replica count and host placement. Check the actual ingest and publishing steps before treating a data source as a processing service.",
+      "related": [
+        "data-flow"
+      ],
+      "guidePath": "skills/locus-draw-puml/references/types/high-level.md",
+      "sourcePath": "skills/locus-draw-puml/assets/types/high-level/plantuml.puml",
+      "pngPath": "skills/locus-draw-puml/assets/types/high-level/plantuml.png"
+    },
+    {
+      "slug": "medallion",
+      "name": "Medallion architecture",
+      "family": "Systems and data",
+      "category": "medallion",
+      "question": "What quality and access rules apply at each data tier?",
+      "directive": "@startuml",
+      "use": "Name the bronze, silver and gold stores. Put access scope on each tier and the required validation step on the link entering the next tier.",
+      "limits": "The labels document permissions. Check the underlying access policy before using the diagram as evidence.",
+      "related": [
+        "data-flow"
+      ],
+      "guidePath": "skills/locus-draw-puml/references/types/medallion.md",
+      "sourcePath": "skills/locus-draw-puml/assets/types/medallion/plantuml.puml",
+      "pngPath": "skills/locus-draw-puml/assets/types/medallion/plantuml.png"
+    },
+    {
+      "slug": "data-flow",
+      "name": "Data flow",
+      "family": "Systems and data",
+      "category": "data-flow",
+      "question": "Which payload reaches the dashboard and which bypasses storage?",
+      "directive": "@startuml",
+      "use": "Trace the payload from origin to transformation, storage and consumer. Name the data on each edge and distinguish a persistent store from a processing step.",
+      "limits": "Direction hints influence layout. The arrows follow data movement, which can be opposite to the request a reader sends to a store.",
+      "related": [
+        "linear-process",
+        "sequence"
+      ],
+      "guidePath": "skills/locus-draw-puml/references/types/data-flow.md",
+      "sourcePath": "skills/locus-draw-puml/assets/types/data-flow/plantuml.puml",
+      "pngPath": "skills/locus-draw-puml/assets/types/data-flow/plantuml.png"
+    },
+    {
+      "slug": "dp-integration",
+      "name": "Data platform integration",
+      "family": "Systems and data",
+      "category": "dp-integration",
+      "question": "How do two producers reach two consumers through the platform?",
+      "directive": "@startuml",
+      "use": "Put ingest and publishing inside the platform boundary. Label incoming feeds with source events and outgoing feeds with the dataset each consumer receives.",
+      "limits": "Arrow width is uniform. Add throughput or latency explicitly if those figures matter.",
+      "related": [
+        "data-flow"
+      ],
+      "guidePath": "skills/locus-draw-puml/references/types/dp-integration.md",
+      "sourcePath": "skills/locus-draw-puml/assets/types/dp-integration/plantuml.puml",
+      "pngPath": "skills/locus-draw-puml/assets/types/dp-integration/plantuml.png"
+    },
+    {
+      "slug": "dp-security-matrix",
+      "name": "Data platform access matrix",
+      "family": "Systems and data",
+      "category": "dp-security-matrix",
+      "question": "Which roles have an explicit denial and which have no recorded rule?",
+      "directive": "@startsalt",
+      "use": "Use one Salt row per role and one column per protected component. Keep ALLOW, DENY and missing policy entries distinct in text as well as color.",
+      "limits": "A missing rule means the policy has no recorded entry. Effective access also depends on how the consuming system treats missing rules.",
+      "related": [
+        "c4-component"
+      ],
+      "guidePath": "skills/locus-draw-puml/references/types/dp-security-matrix.md",
+      "sourcePath": "skills/locus-draw-puml/assets/types/dp-security-matrix/plantuml.puml",
+      "pngPath": "skills/locus-draw-puml/assets/types/dp-security-matrix/plantuml.png"
+    },
+    {
+      "slug": "deployment",
+      "name": "Deployment",
+      "family": "Systems and data",
+      "category": "deployment",
+      "question": "Which host runs each replica and which port connects them?",
+      "directive": "@startuml",
+      "use": "Place a versioned artifact inside its host and each host inside its deployment zone. Give replicas distinct aliases. Label communication with the protocol and port.",
+      "limits": "The arrows connect deployed instances. A logical service relationship alone cannot establish that a network path is open.",
+      "related": [
+        "c4-container",
+        "sequence"
+      ],
+      "guidePath": "skills/locus-draw-puml/references/types/deployment.md",
+      "sourcePath": "skills/locus-draw-puml/assets/types/deployment/plantuml.puml",
+      "pngPath": "skills/locus-draw-puml/assets/types/deployment/plantuml.png"
+    },
+    {
+      "slug": "uml-class",
+      "name": "UML class",
+      "family": "Systems and data",
+      "category": "uml-class",
+      "question": "How do ownership, inheritance and dependency differ?",
+      "directive": "@startuml",
+      "use": "Use separate compartments for attributes and operations. Read each relationship from its line, endpoint symbol and multiplicity. Keep interfaces explicit and give each class one stable name.",
+      "limits": "Inspect the diamond, triangle and arrow ends after changing spacing. Place each multiplicity next to the class whose instances it counts.",
+      "related": [
+        "entity-relationship",
+        "sequence"
+      ],
+      "guidePath": "skills/locus-draw-puml/references/types/uml-class.md",
+      "sourcePath": "skills/locus-draw-puml/assets/types/uml-class/plantuml.puml",
+      "pngPath": "skills/locus-draw-puml/assets/types/uml-class/plantuml.png"
+    },
+    {
+      "slug": "db-schema",
+      "name": "Database schema",
+      "family": "Systems and data",
+      "category": "db-schema",
+      "question": "Which fields form a composite key and which point to the account?",
+      "directive": "@startuml",
+      "use": "Use concrete database types for all columns. Mark each part of a composite key. Give both ends of a foreign key compatible types, and list relevant indexes below the columns.",
+      "limits": "The diagram states key and index definitions for readers. Check constraints against the schema or migration that enforces them.",
+      "related": [
+        "entity-relationship"
+      ],
+      "guidePath": "skills/locus-draw-puml/references/types/db-schema.md",
+      "sourcePath": "skills/locus-draw-puml/assets/types/db-schema/plantuml.puml",
+      "pngPath": "skills/locus-draw-puml/assets/types/db-schema/plantuml.png"
+    },
+    {
+      "slug": "branching-process",
+      "name": "Flowchart",
+      "family": "Work and time",
+      "category": "flowchart",
+      "question": "Which outcome sends a parcel back for another address check?",
+      "directive": "@startuml",
+      "use": "Show the action that produces the decision input before asking the question. Label both outcomes and use a backward action for the correction that happens on the return path.",
+      "limits": "Check both paths through the repeat block. The loop executes its body at least once and repeats when the first labeled outcome applies.",
+      "related": [
+        "linear-process",
+        "swimlane"
+      ],
+      "guidePath": "skills/locus-draw-puml/references/types/branching-process.md",
+      "sourcePath": "skills/locus-draw-puml/assets/types/branching-process/plantuml.puml",
+      "pngPath": "skills/locus-draw-puml/assets/types/branching-process/plantuml.png"
+    },
+    {
+      "slug": "sequence",
+      "name": "Sequence",
+      "family": "Work and time",
+      "category": "sequence",
+      "question": "Who sends each request, and which response returns first?",
+      "directive": "@startuml",
+      "use": "Keep one participant per lifeline and one message per row. Give forward calls an action and replies the returned status or payload. Use autonumber to identify calls, dashed arrows for replies and open tips for asynchronous messages.",
+      "limits": "A self-call represents a local action. A loop fragment represents repetition. Split long exchanges at phase boundaries and check that each request still has the intended response.",
+      "related": [
+        "data-flow",
+        "swimlane"
+      ],
+      "guidePath": "skills/locus-draw-puml/references/types/sequence.md",
+      "sourcePath": "skills/locus-draw-puml/assets/types/sequence/plantuml.puml",
+      "pngPath": "skills/locus-draw-puml/assets/types/sequence/plantuml.png"
+    },
+    {
+      "slug": "state-machine",
+      "name": "State machine",
+      "family": "Work and time",
+      "category": "state",
+      "question": "Which event and guard allow publication?",
+      "directive": "@startuml",
+      "use": "Follow one subject through its lifecycle. Name each state as a condition and each transition with an event. Put a guard in brackets when the event alone is insufficient.",
+      "limits": "Show completion only when the subject has a real terminal state. A continuously running machine may return to an earlier state.",
+      "related": [
+        "branching-process",
+        "sequence"
+      ],
+      "guidePath": "skills/locus-draw-puml/references/types/state-machine.md",
+      "sourcePath": "skills/locus-draw-puml/assets/types/state-machine/plantuml.puml",
+      "pngPath": "skills/locus-draw-puml/assets/types/state-machine/plantuml.png"
+    },
+    {
+      "slug": "steps",
+      "name": "Numbered steps",
+      "family": "Work and time",
+      "category": "steps",
+      "question": "How does an editor publish a verified change?",
+      "directive": "@startuml",
+      "use": "Give each action a number, an imperative caption and a short explanation. Icons can reinforce the meaning, but preserve the wording when the documentation host uses a limited font set.",
+      "limits": "The numbers establish order. Equal spacing carries no duration.",
+      "related": [
+        "linear-process"
+      ],
+      "guidePath": "skills/locus-draw-puml/references/types/steps.md",
+      "sourcePath": "skills/locus-draw-puml/assets/types/steps/plantuml.puml",
+      "pngPath": "skills/locus-draw-puml/assets/types/steps/plantuml.png"
+    },
+    {
+      "slug": "timeline",
+      "name": "Timeline",
+      "family": "Work and time",
+      "category": "timeline",
+      "question": "Which milestones share a date and how far apart are the events?",
+      "directive": "@startgantt",
+      "use": "Put the project start and milestones on a common calendar axis. Give simultaneous events their own rows to prevent label collisions.",
+      "limits": "The example uses calendar days. Verify the scale and actual dates if you change the period or work calendar.",
+      "related": [
+        "gantt"
+      ],
+      "guidePath": "skills/locus-draw-puml/references/types/timeline.md",
+      "sourcePath": "skills/locus-draw-puml/assets/types/timeline/plantuml.puml",
+      "pngPath": "skills/locus-draw-puml/assets/types/timeline/plantuml.png"
+    },
+    {
+      "slug": "swimlane",
+      "name": "Swimlane",
+      "family": "Work and time",
+      "category": "swimlane",
+      "question": "Who acts after an expense claim is approved or declined?",
+      "directive": "@startuml",
+      "use": "Use vertical lanes for owners and order actions from top to bottom. Switch lanes at every handoff, name both outcomes and follow each branch to its end.",
+      "limits": "A lane change indicates a new owner. Give each owner a consistent name so the renderer reuses the same lane.",
+      "related": [
+        "branching-process",
+        "staged-process"
+      ],
+      "guidePath": "skills/locus-draw-puml/references/types/swimlane.md",
+      "sourcePath": "skills/locus-draw-puml/assets/types/swimlane/plantuml.puml",
+      "pngPath": "skills/locus-draw-puml/assets/types/swimlane/plantuml.png"
+    },
+    {
+      "slug": "loop",
+      "name": "Feedback loop",
+      "family": "Work and time",
+      "category": "loop",
+      "question": "How does evidence from one release inform the next proposal?",
+      "directive": "@startuml",
+      "use": "Connect the repeatable steps in one cycle. Name the feedback on the return arrow. Put the accumulating evidence store outside the cycle and use a distinct link style for reads and writes.",
+      "limits": "The dashed links describe state shared between iterations. They add no new phase to the loop.",
+      "related": [
+        "state-machine"
+      ],
+      "guidePath": "skills/locus-draw-puml/references/types/loop.md",
+      "sourcePath": "skills/locus-draw-puml/assets/types/loop/plantuml.puml",
+      "pngPath": "skills/locus-draw-puml/assets/types/loop/plantuml.png"
+    },
+    {
+      "slug": "gantt",
+      "name": "Gantt chart",
+      "family": "Work and time",
+      "category": "gantt",
+      "question": "When can review begin and when is publication scheduled?",
+      "directive": "@startgantt",
+      "use": "Set a common project start and time scale. Use task durations for intervals, dependency-driven starts for sequential work and a dated milestone for an event with no duration.",
+      "limits": "Check whether weekends and holidays count. An independently dated milestone can conflict with a delayed predecessor.",
+      "related": [
+        "task-tree",
+        "staged-process"
+      ],
+      "guidePath": "skills/locus-draw-puml/references/types/gantt.md",
+      "sourcePath": "skills/locus-draw-puml/assets/types/gantt/plantuml.puml",
+      "pngPath": "skills/locus-draw-puml/assets/types/gantt/plantuml.png"
+    },
+    {
+      "slug": "linear-process",
+      "name": "Linear process",
+      "family": "Work and time",
+      "category": "process",
+      "question": "How does arrival lead to a registered visitor badge?",
+      "directive": "@startuml",
+      "use": "Keep the entry event, actions and result on one reading axis. Begin each action with a verb and make the final handoff explicit.",
+      "limits": "This path assumes every step succeeds. Add a decision or retry only when the source material describes one.",
+      "related": [
+        "branching-process",
+        "data-flow"
+      ],
+      "guidePath": "skills/locus-draw-puml/references/types/linear-process.md",
+      "sourcePath": "skills/locus-draw-puml/assets/types/linear-process/plantuml.puml",
+      "pngPath": "skills/locus-draw-puml/assets/types/linear-process/plantuml.png"
+    },
+    {
+      "slug": "staged-process",
+      "name": "Staged process",
+      "family": "Work and time",
+      "category": "process",
+      "question": "Which team handles each repair stage and where does failed work return?",
+      "directive": "@startdot",
+      "use": "Use one axis for stages and one for ownership. Name the artifact on the handoff arrow. Show both the guard and the destination of a return path.",
+      "limits": "DOT requires Graphviz. Keep invisible layout cells distinct from real activities. Update each rank and alignment chain when inserting a stage.",
+      "related": [
+        "swimlane",
+        "sequence"
+      ],
+      "guidePath": "skills/locus-draw-puml/references/types/staged-process.md",
+      "sourcePath": "skills/locus-draw-puml/assets/types/staged-process/plantuml.puml",
+      "pngPath": "skills/locus-draw-puml/assets/types/staged-process/plantuml.png"
+    },
+    {
+      "slug": "kanban",
+      "name": "Kanban board",
+      "family": "Work and time",
+      "category": "kanban",
+      "question": "Which work is blocked or at the work-in-progress limit?",
+      "directive": "@startsalt",
+      "use": "Use Salt columns for states. Put the snapshot time and capacity limits in the headings. Mark the blocked item and state the reason in text.",
+      "limits": "Counts exclude headings and empty positions. Recalculate each column when work changes state.",
+      "related": [
+        "swimlane"
+      ],
+      "guidePath": "skills/locus-draw-puml/references/types/kanban.md",
+      "sourcePath": "skills/locus-draw-puml/assets/types/kanban/plantuml.puml",
+      "pngPath": "skills/locus-draw-puml/assets/types/kanban/plantuml.png"
+    },
+    {
+      "slug": "journey",
+      "name": "User journey",
+      "family": "Work and time",
+      "category": "journey",
+      "question": "At which booking stage does the visitor need reassurance?",
+      "directive": "@startsalt",
+      "use": "Use a stage per Salt column. Align each action with the visitor’s experience and a short quote that explains it. Identify the source of actual feedback when documenting research.",
+      "limits": "The sentiment row is qualitative. Column width encodes neither elapsed time nor intensity.",
+      "related": [
+        "staged-process"
+      ],
+      "guidePath": "skills/locus-draw-puml/references/types/journey.md",
+      "sourcePath": "skills/locus-draw-puml/assets/types/journey/plantuml.puml",
+      "pngPath": "skills/locus-draw-puml/assets/types/journey/plantuml.png"
+    },
+    {
+      "slug": "service-blueprint",
+      "name": "Service blueprint",
+      "family": "Work and time",
+      "category": "service-blueprint",
+      "question": "Which hidden booking step produces the customer’s confirmation?",
+      "directive": "@startdot",
+      "use": "Align customer actions, visible service steps, backstage work and support by stage. Mark the line of visibility and use named DOT ports to link the cells exchanging a reference.",
+      "limits": "The cross-boundary arrow follows a specific artifact. Columns indicate stage order, with no time scale.",
+      "related": [
+        "swimlane"
+      ],
+      "guidePath": "skills/locus-draw-puml/references/types/service-blueprint.md",
+      "sourcePath": "skills/locus-draw-puml/assets/types/service-blueprint/plantuml.puml",
+      "pngPath": "skills/locus-draw-puml/assets/types/service-blueprint/plantuml.png"
+    },
+    {
+      "slug": "story-map",
+      "name": "Story map",
+      "family": "Work and time",
+      "category": "story-map",
+      "question": "Which stories complete the first booking release?",
+      "directive": "@startsalt",
+      "use": "Arrange activities across the top. Put one complete usable path in the first row, mark the release cut and place follow-up work below it.",
+      "limits": "Moving down a column changes the planned release. Moving across a row follows the journey.",
+      "related": [
+        "staged-process"
+      ],
+      "guidePath": "skills/locus-draw-puml/references/types/story-map.md",
+      "sourcePath": "skills/locus-draw-puml/assets/types/story-map/plantuml.puml",
+      "pngPath": "skills/locus-draw-puml/assets/types/story-map/plantuml.png"
+    },
+    {
+      "slug": "event-modeling",
+      "name": "Event modeling",
+      "family": "Work and time",
+      "category": "event-modeling",
+      "question": "How does an editor’s command update a read model?",
+      "directive": "@startuml",
+      "use": "Name the command as an action and the resulting event in the past tense. Keep the command handler, event journal and projection separate so the reader can follow the change.",
+      "limits": "This slice follows one command through one event. Vertical order conveys causality, with no latency scale.",
+      "related": [
+        "sequence"
+      ],
+      "guidePath": "skills/locus-draw-puml/references/types/event-modeling.md",
+      "sourcePath": "skills/locus-draw-puml/assets/types/event-modeling/plantuml.puml",
+      "pngPath": "skills/locus-draw-puml/assets/types/event-modeling/plantuml.png"
+    },
+    {
+      "slug": "entity-relationship",
+      "name": "Entity relationship",
+      "family": "Relationships and dependencies",
+      "category": "er",
+      "question": "Can a member have no loans, and how many members does each loan have?",
+      "directive": "@startuml",
+      "use": "Give every entity an identifier. Mark the foreign key that implements the join. Read the marker at each end as the allowed number of instances at that end.",
+      "limits": "In this example each loan belongs to exactly one member. A member can have zero or many loans. Keep logical field names and types consistent throughout.",
+      "related": [
+        "db-schema",
+        "data-flow"
+      ],
+      "guidePath": "skills/locus-draw-puml/references/types/entity-relationship.md",
+      "sourcePath": "skills/locus-draw-puml/assets/types/entity-relationship/plantuml.puml",
+      "pngPath": "skills/locus-draw-puml/assets/types/entity-relationship/plantuml.png"
+    },
+    {
+      "slug": "git-graph",
+      "name": "Git graph",
+      "family": "Relationships and dependencies",
+      "category": "git-graph",
+      "question": "Which commits are merge parents and which patch was copied?",
+      "directive": "@startdot",
+      "use": "Draw the commit graph from parent to child. Give the merge one incoming edge from each parent and a distinct dashed link for the origin of a cherry-picked patch.",
+      "limits": "A cherry-pick creates a new commit. Its provenance link contributes no additional parent to the ancestry.",
+      "related": [
+        "task-tree"
+      ],
+      "guidePath": "skills/locus-draw-puml/references/types/git-graph.md",
+      "sourcePath": "skills/locus-draw-puml/assets/types/git-graph/plantuml.puml",
+      "pngPath": "skills/locus-draw-puml/assets/types/git-graph/plantuml.png"
+    },
+    {
+      "slug": "roadmap-tree",
+      "name": "Roadmap tree",
+      "family": "Relationships and dependencies",
+      "category": "roadmap-tree",
+      "question": "What should the on-call team investigate and how should it respond?",
+      "directive": "@startmindmap",
+      "use": "Use a two-sided mind map to group skills under one topic. Choose a side for each broad branch. Move from principles near the root to specific actions at the leaves.",
+      "limits": "Each extra star descends one level. An underscore after the stars hides that frame. Start a new top-level branch after `left side` to move the whole subtree. Balance leaf counts to control height.",
+      "related": [
+        "task-tree",
+        "timeline"
+      ],
+      "guidePath": "skills/locus-draw-puml/references/types/roadmap-tree.md",
+      "sourcePath": "skills/locus-draw-puml/assets/types/roadmap-tree/plantuml.puml",
+      "pngPath": "skills/locus-draw-puml/assets/types/roadmap-tree/plantuml.png"
+    },
+    {
+      "slug": "task-tree",
+      "name": "Task tree",
+      "family": "Relationships and dependencies",
+      "category": "tree",
+      "question": "Which tasks belong to each group and which must finish first?",
+      "directive": "@startuml",
+      "use": "Use unadorned links for membership and a distinct arrow for a prerequisite that crosses branches. Include a legend when both relationships appear.",
+      "limits": "Sibling order alone creates no dependency. Hidden alignment links affect layout only.",
+      "related": [
+        "roadmap-tree",
+        "linear-process",
+        "branching-process"
+      ],
+      "guidePath": "skills/locus-draw-puml/references/types/task-tree.md",
+      "sourcePath": "skills/locus-draw-puml/assets/types/task-tree/plantuml.puml",
+      "pngPath": "skills/locus-draw-puml/assets/types/task-tree/plantuml.png"
+    },
+    {
+      "slug": "org-chart",
+      "name": "Organization chart",
+      "family": "Relationships and dependencies",
+      "category": "org-chart",
+      "question": "Who manages the teams and where is an incident escalated?",
+      "directive": "@startuml",
+      "use": "Show direct reporting with plain lines from the manager. Use a labeled dashed arrow between peers for the operational escalation route.",
+      "limits": "Escalation can bypass the reporting hierarchy. Label exceptions so the reader can distinguish authority from incident response.",
+      "related": [
+        "task-tree"
+      ],
+      "guidePath": "skills/locus-draw-puml/references/types/org-chart.md",
+      "sourcePath": "skills/locus-draw-puml/assets/types/org-chart/plantuml.puml",
+      "pngPath": "skills/locus-draw-puml/assets/types/org-chart/plantuml.png"
+    },
+    {
+      "slug": "fishbone",
+      "name": "Fishbone",
+      "family": "Relationships and dependencies",
+      "category": "fishbone",
+      "question": "Which groups of causes could explain slow check-in?",
+      "directive": "@startdot",
+      "use": "Start with one observed effect. Group candidate causes on the ribs of a DOT graph and align the joints along a single spine.",
+      "limits": "Each rib describes a hypothesis. Its size or angle carries no causal weight.",
+      "related": [
+        "task-tree"
+      ],
+      "guidePath": "skills/locus-draw-puml/references/types/fishbone.md",
+      "sourcePath": "skills/locus-draw-puml/assets/types/fishbone/plantuml.puml",
+      "pngPath": "skills/locus-draw-puml/assets/types/fishbone/plantuml.png"
+    },
+    {
+      "slug": "dependency",
+      "name": "Dependency graph",
+      "family": "Relationships and dependencies",
+      "category": "dependency",
+      "question": "Which components share a dependency and where is the cycle?",
+      "directive": "@startuml",
+      "use": "Declare each module once, point from consumer to dependency and label the reason for the link. Make the back edge of a cycle easy to identify.",
+      "limits": "Check the direction against actual imports or runtime calls. A shared dependency alone cannot establish a cycle.",
+      "related": [
+        "task-tree"
+      ],
+      "guidePath": "skills/locus-draw-puml/references/types/dependency.md",
+      "sourcePath": "skills/locus-draw-puml/assets/types/dependency/plantuml.puml",
+      "pngPath": "skills/locus-draw-puml/assets/types/dependency/plantuml.png"
+    },
+    {
+      "slug": "sbgn",
+      "name": "SBGN process fragment",
+      "family": "Relationships and dependencies",
+      "category": "sbgn",
+      "question": "Which symbols represent a process and its three arc roles?",
+      "directive": "@startdot",
+      "use": "Use the small DOT example as a notation key. Distinguish the process square from the labeled pools and mark the role of each connecting arc.",
+      "limits": "The example illustrates a small set of graphical conventions. It provides no complete model or notation validator.",
+      "related": [
+        "data-flow"
+      ],
+      "guidePath": "skills/locus-draw-puml/references/types/sbgn.md",
+      "sourcePath": "skills/locus-draw-puml/assets/types/sbgn/plantuml.puml",
+      "pngPath": "skills/locus-draw-puml/assets/types/sbgn/plantuml.png"
+    },
+    {
+      "slug": "requirement-traceability",
+      "name": "Requirement traceability",
+      "family": "Relationships and dependencies",
+      "category": "requirement-traceability",
+      "question": "Which requirements have implementation and verification evidence?",
+      "directive": "@startuml",
+      "use": "Use stable requirement, design and test IDs. Label each link with the type of evidence and show a missing artifact explicitly.",
+      "limits": "A gap means that evidence is absent from this snapshot. Record a failed test as a separate finding.",
+      "related": [
+        "task-tree"
+      ],
+      "guidePath": "skills/locus-draw-puml/references/types/requirement-traceability.md",
+      "sourcePath": "skills/locus-draw-puml/assets/types/requirement-traceability/plantuml.puml",
+      "pngPath": "skills/locus-draw-puml/assets/types/requirement-traceability/plantuml.png"
+    },
+    {
+      "slug": "schedule-network",
+      "name": "Schedule network",
+      "family": "Relationships and dependencies",
+      "category": "schedule-network",
+      "question": "Which dependency path determines the finish time and how much slack remains?",
+      "directive": "@startuml",
+      "use": "State each duration in the same unit. Trace all paths to the finish and mark the longest one with text as well as color. State the slack on the shorter branch.",
+      "limits": "This example assumes a common start and unlimited resources. Recalculate durations and slack whenever dependencies change.",
+      "related": [
+        "gantt"
+      ],
+      "guidePath": "skills/locus-draw-puml/references/types/schedule-network.md",
+      "sourcePath": "skills/locus-draw-puml/assets/types/schedule-network/plantuml.puml",
+      "pngPath": "skills/locus-draw-puml/assets/types/schedule-network/plantuml.png"
+    },
+    {
+      "slug": "quadrant",
+      "name": "Quadrant chart",
+      "family": "Measurements and comparisons",
+      "category": "quadrant",
+      "question": "Which changes combine low effort with high impact?",
+      "directive": "@startchart",
+      "use": "Use two independent numeric scores. Mark each threshold on its axis, name the four regions and explain what happens to a point on a boundary.",
+      "limits": "The example leaves the boundary case visible. Specify a tie rule before assigning it to a group.",
+      "related": [
+        "scatter"
+      ],
+      "guidePath": "skills/locus-draw-puml/references/types/quadrant.md",
+      "sourcePath": "skills/locus-draw-puml/assets/types/quadrant/plantuml.puml",
+      "pngPath": "skills/locus-draw-puml/assets/types/quadrant/plantuml.png"
+    },
+    {
+      "slug": "pyramid",
+      "name": "Ranked pyramid",
+      "family": "Measurements and comparisons",
+      "category": "pyramid",
+      "question": "Which reliability practice is foundational and which sits at the top?",
+      "directive": "@startdot",
+      "use": "Use equal-height trapezoids ordered from the broad base to the narrow top. Keep a small gap between tiers and adjust labels to fit the narrowest one.",
+      "limits": "Tier width expresses rank. Use measured values on a common scale when the reader needs to compare counts.",
+      "related": [
+        "bar",
+        "layers"
+      ],
+      "guidePath": "skills/locus-draw-puml/references/types/pyramid.md",
+      "sourcePath": "skills/locus-draw-puml/assets/types/pyramid/plantuml.puml",
+      "pngPath": "skills/locus-draw-puml/assets/types/pyramid/plantuml.png"
+    },
+    {
+      "slug": "bar",
+      "name": "Bar chart",
+      "family": "Measurements and comparisons",
+      "category": "bar",
+      "question": "How do resolved ticket counts compare across queues?",
+      "directive": "@startchart",
+      "use": "Use one count unit and a shared zero baseline. Keep values in the same order as the category labels and include the numbers when precise comparison matters.",
+      "limits": "These counts are nonnegative. Check the axis range after changing the largest value.",
+      "related": [
+        "gantt"
+      ],
+      "guidePath": "skills/locus-draw-puml/references/types/bar.md",
+      "sourcePath": "skills/locus-draw-puml/assets/types/bar/plantuml.puml",
+      "pngPath": "skills/locus-draw-puml/assets/types/bar/plantuml.png"
+    },
+    {
+      "slug": "treemap",
+      "name": "Treemap",
+      "family": "Measurements and comparisons",
+      "category": "treemap",
+      "question": "What share of a software bundle does each component occupy?",
+      "directive": "@startdot",
+      "use": "Give each tile a positive area weight and a short label with the same value and unit. Use the Graphviz patchwork layout for proportional areas.",
+      "limits": "The example uses a flat partition. Check small tiles for clipped labels. A nested group can lose its caption when space is tight.",
+      "related": [
+        "bar",
+        "nested"
+      ],
+      "guidePath": "skills/locus-draw-puml/references/types/treemap.md",
+      "sourcePath": "skills/locus-draw-puml/assets/types/treemap/plantuml.puml",
+      "pngPath": "skills/locus-draw-puml/assets/types/treemap/plantuml.png"
+    },
+    {
+      "slug": "line",
+      "name": "Line chart",
+      "family": "Measurements and comparisons",
+      "category": "line",
+      "question": "How do two queues change over unequal intervals with a missing reading?",
+      "directive": "@startchart",
+      "use": "Use elapsed time on the horizontal axis. Break the series when a measurement is missing and resume it at the next observation using the same color.",
+      "limits": "A connected segment suggests continuity. Preserve gaps and identify them in a caption.",
+      "related": [
+        "scatter"
+      ],
+      "guidePath": "skills/locus-draw-puml/references/types/line.md",
+      "sourcePath": "skills/locus-draw-puml/assets/types/line/plantuml.puml",
+      "pngPath": "skills/locus-draw-puml/assets/types/line/plantuml.png"
+    },
+    {
+      "slug": "scatter",
+      "name": "Scatter plot",
+      "family": "Measurements and comparisons",
+      "category": "scatter",
+      "question": "How does elapsed time vary with batch size?",
+      "directive": "@startchart",
+      "use": "Give both numeric axes a unit and range. Use another marker or an annotation for observations at the same coordinate.",
+      "limits": "The repeated coordinate represents two observations. Omit unmeasured coordinates and report the omission in the caption.",
+      "related": [
+        "bar"
+      ],
+      "guidePath": "skills/locus-draw-puml/references/types/scatter.md",
+      "sourcePath": "skills/locus-draw-puml/assets/types/scatter/plantuml.puml",
+      "pngPath": "skills/locus-draw-puml/assets/types/scatter/plantuml.png"
+    },
+    {
+      "slug": "wardley",
+      "name": "Wardley map",
+      "family": "Measurements and comparisons",
+      "category": "wardley",
+      "question": "Which dependency is expected to evolve and in what direction?",
+      "directive": "@startdot",
+      "use": "Place the visible user need above its dependencies. Assign coordinates within the four evolution stages. Use a separate dashed arrow for the expected move.",
+      "limits": "Graphviz nop2 preserves the stated positions. The vertical axis is ordinal. Recheck label spacing and stage boundaries when a component moves.",
+      "related": [
+        "dependency",
+        "quadrant"
+      ],
+      "guidePath": "skills/locus-draw-puml/references/types/wardley.md",
+      "sourcePath": "skills/locus-draw-puml/assets/types/wardley/plantuml.puml",
+      "pngPath": "skills/locus-draw-puml/assets/types/wardley/plantuml.png"
+    },
+    {
+      "slug": "unit-grid",
+      "name": "Unit grid",
+      "family": "Measurements and comparisons",
+      "category": "unit-grid",
+      "question": "What share of audited tickets met the response target?",
+      "directive": "@startuml",
+      "use": "Represent one percentage point with each cell. Compute the title and fill count from the same inputs and label the two colors.",
+      "limits": "Use a positive total and a count between zero and that total. The example rounds to whole percentage points.",
+      "related": [
+        "bar"
+      ],
+      "guidePath": "skills/locus-draw-puml/references/types/unit-grid.md",
+      "sourcePath": "skills/locus-draw-puml/assets/types/unit-grid/plantuml.puml",
+      "pngPath": "skills/locus-draw-puml/assets/types/unit-grid/plantuml.png"
+    },
+    {
+      "slug": "venn",
+      "name": "Venn diagram",
+      "family": "Objects and spatial regions",
+      "category": "venn",
+      "question": "Which operations belong to each team and which do both share?",
+      "directive": "@startdot",
+      "use": "Use the two circles for membership. Put each exclusive label outside the overlap and the shared label inside it. Keep group names clear of the circles.",
+      "limits": "The example uses fixed positions and transparent fills. Area carries no quantitative meaning. Reposition all labels when changing circle sizes.",
+      "related": [
+        "dp-security-matrix",
+        "nested"
+      ],
+      "guidePath": "skills/locus-draw-puml/references/types/venn.md",
+      "sourcePath": "skills/locus-draw-puml/assets/types/venn/plantuml.puml",
+      "pngPath": "skills/locus-draw-puml/assets/types/venn/plantuml.png"
+    }
+  ]
+}

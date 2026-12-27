@@ -1,0 +1,67 @@
+@startuml plantuml
+' Purpose: Follow an agent's PlantUML build from a request to the files the user gets.
+' Output: Editable workflow and PNG.
+' Composition: Top-down reading path, optional placement after SVG conversion and alternative outcomes on the right.
+' Authoring version: Locus Draw PUML 0.1.0.
+!include <C4/C4_Component>
+!include ../../transfer/assets/locus-map.puml
+LM_Language("en")
+LM_Profile("editorial-v5")
+title From PlantUML to an editable scene
+LM_Question("User to AI agent   “Show how booking works. I need a PNG and an editable diagram.”")
+
+Component(start, "Choose the output", $descr="• Read the request.\n• Check the supplied file.", $tags="accent")
+Component(other, "Embed native source", $descr="• Use a documentation block.\n• Check it in the target renderer.")
+Component(input, "Agent prepares booking.puml", $descr="• Optional line to move rectangle api\n• 'draw: place api at (2, 1)")
+Component(layout, "Draw runs PlantUML", $descr="• PlantUML lays out each SVG page.\n• Draw creates editable shapes.")
+Component(move, "Draw moves rectangle api", $descr="• Place its center at cell (2, 1).\n• Reroute its attached arrows.")
+Component(refuse, "Draw rejects the build", $descr="• Report the error to the agent.\n• Leave the destination untouched.")
+Component(check, "Draw checks the scene", $descr="• Restore the page in Excalidraw.\n• Check positions and arrow targets.")
+Component(stop, "Draw stops the export", $descr="• Tell the agent what changed.\n• Save no pages, even earlier ones.")
+Component(save, "The agent shares both files", $descr="• The user can view booking.png.\n• They can edit booking.excalidraw.")
+
+Rel(start, other, "documentation\nonly")
+Rel(start, input, "existing PlantUML file")
+Rel(input, layout, "locus-draw-puml build")
+Rel(layout, move, "with the\nplacement line")
+Rel(layout, refuse, "invalid input\nor layout error")
+Rel(layout, check, "without the placement line")
+Rel(move, check, "adjusted layout")
+Rel(check, stop, "restore changed\nthe page")
+Rel(check, save, "checks pass and Draw saves files")
+
+LM_Details(start, "The user supplies booking.puml. Keep that file and decide whether an editable copy is necessary.")
+LM_Details(other, "For a document that renders PlantUML directly, paste the native block. Grid placement comments are ignored.")
+LM_Details(input, "The agent can run locus-draw-puml build --source booking.puml --out-dir out. The CLI transfers ordinary .puml files by default. The output folder must not exist. The file from the overview connects a booking form to a rectangle named api.")
+LM_Details(input, "To adjust an existing layout, the author can inspect a previous .grid.json and put this comment on its own line in the source for the relevant page. Here api is a rectangle's alias. The example defines its grid with 'draw: grid step (122, 105). PlantUML ignores the line. Draw reads it from the same file. Sequence participants cannot be moved this way.")
+LM_Details(layout, "Draw checks the destination and browser options, expands permitted includes and rejects malformed detail records. PlantUML computes the layout and returns SVG pages. Draw checks their order, then converts each page to editable shapes, text and links.")
+LM_Details(move, "Draw moves the named shape and its grouped text to the requested cell after SVG conversion. It reroutes attached arrows and repositions their labels. Unknown or ambiguous names, unsupported shapes and an undefined grid stop the build. A crossing or overlap can produce a warning.")
+LM_Details(refuse, "For example, an existing output folder, malformed details or a PlantUML failure stops this build before publication. The agent corrects the cause and can run a new build.")
+LM_Details(check, "In Chromium, Excalidraw restores the converted page. Draw checks element IDs, positions, non-text sizes, line points, bindings and groups against the intended layout, including any requested move. It renders the restored elements to PNG and, with --svg, also to SVG.")
+LM_Details(stop, "Draw reports TRANSFER_RESTORE_CHANGED if restore moves a shape or changes an arrow target. Even a failure on the last page prevents publication of earlier pages. A rendering error or details that no longer match the scene also prevent publication.")
+LM_Details(save, "Draw saves .excalidraw, .png and .grid.json for each page, plus diagnostics.json. It includes .details.json for pages with details and .svg when requested. The CLI reports the output folder and filenames. The agent checks booking.png and booking.excalidraw and gives them to the user.")
+
+LM_Details("start-other", "A documentation embed needs no Excalidraw transfer.")
+LM_Details("start-input", "Here the user supplies a PlantUML diagram, so the agent keeps that source format.")
+LM_Details("input-layout", "The build subcommand receives a source path and a new output directory. The default for a plain .puml file is transfer.")
+LM_Details("layout-move", "The converted SVG supplies the shape positions used to measure the grid. A placement is applied only if the page carries a placement record.")
+LM_Details("layout-refuse", "The command fails if the source or destination is invalid or PlantUML cannot produce the expected SVG pages.")
+LM_Details("layout-check", "Without the placement line, the transferred page keeps the positions computed by PlantUML.")
+LM_Details("move-check", "The browser receives the adjusted geometry. It checks that restore preserves the requested position and the rerouted links.")
+LM_Details("check-stop", "A dropped shape or a changed arrow binding fails the check before the page is rendered.")
+LM_Details("check-save", "Node receives the rendered pages and matches attached details to element IDs and names. Only then does it publish the complete set and report file paths.")
+
+LM_Ports("move-check", "bottom 0.5", "left 0.5")
+LM_MainPath("start input layout check save")
+LM_Cell(start, 0, 1)
+LM_Cell(other, 0, 2)
+LM_Cell(input, 1, 1)
+LM_Cell(layout, 2, 1)
+LM_Cell(move, 2, 0)
+LM_Cell(refuse, 2, 2)
+LM_Cell(check, 3, 1)
+LM_Cell(stop, 3, 2)
+LM_Cell(save, 4, 1)
+LM_GridGap(175, 54)
+footer Native documentation embeds use the source directly. An editable export adds a restore check.
+@enduml

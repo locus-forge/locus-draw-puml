@@ -1,0 +1,110 @@
+import { browserRequired, browserCandidates, launchBrowser } from "./browsers.js";
+import type { Browser, Page } from "playwright-core";
+import { DrawSourceError, type SourceDiagnostic } from "@locus-forge/locus-draw/source";
+import { startExportClient } from "./clientServer.js";
+
+const fail = (code: string, path: string, message: string) => new DrawSourceError([{ code, path, message }]);
+
+export interface BrowserOptions {
+  chromiumPath?: string;
+  timeoutMs?: number;
+}
+
+type Entries = Pick<Window, "__drawTransfer" | "__drawBuild">;
+type EntryInputs = { [K in keyof Entries]: Parameters<Entries[K]>[0] };
+type EntryResults = { [K in keyof Entries]: Awaited<ReturnType<Entries[K]>> };
+type EntryCall<K extends keyof Entries> = (input: EntryInputs[K]) => Promise<EntryResults[K]>;
+
+function sourceDiagnostic(value: unknown): value is SourceDiagnostic {
+  return !!value && typeof value === "object"
+    && "code" in value && typeof value.code === "string"
+    && "path" in value && typeof value.path === "string"
+    && "message" in value && typeof value.message === "string";
+}
+
+function browserFailure({ code, message, diagnostics }: { code: unknown; message: string; diagnostics: unknown }) {
+  return Array.isArray(diagnostics) && diagnostics.every(sourceDiagnostic)
+    ? new DrawSourceError(diagnostics)
+    : fail(typeof code === "string" && code ? code : "BROWSER_BUILD_FAILED", "/browser", message);
+}
+
+/**
+ * Check the browser options before launching the renderer.
+ * Returns all configured candidates in priority order.
+ */
+export async function checkBrowserOptions({ chromiumPath, timeoutMs }: BrowserOptions & { timeoutMs: number }) {
+  if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 300000)
+    throw fail("BROWSER_TIMEOUT", "/timeout", "Timeout must be a positive integer no greater than 300000 ms.");
+  const candidates = await browserCandidates(chromiumPath);
+  if (!candidates.length) throw browserRequired();
+  return candidates;
+}
+
+/**
+ * Open the prebuilt export page in one finite headless Chromium and hand
+ * `work` a `call(input)` that runs `window[entry](input)` on that page, each
+ * call under its own deadline. Requests outside the page's loopback origin
+ * are aborted; a page error fails the session. The browser and the server
+ * are closed when `work` settles.
+ */
+export async function withExportPage<K extends keyof Entries, T>(
+  { chromiumPath, timeoutMs = 60000, entry }: BrowserOptions & { entry: K },
+  work: (call: EntryCall<K>) => Promise<T>,
+): Promise<T> {
+  const candidates = await checkBrowserOptions({ chromiumPath, timeoutMs });
+  const server = await startExportClient();
+  let browser: Browser | undefined;
+  try {
+    const { session: launched } = await launchBrowser(candidates, timeoutMs);
+    browser = launched;
+    const failures: string[] = [];
+    const withinDeadline = async <R>(task: () => Promise<R>): Promise<R> => {
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const deadline = new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(fail("BROWSER_TIMEOUT", "/browser", "The finite browser build deadline expired.")), timeoutMs);
+      });
+      try {
+        return await Promise.race([task(), deadline]);
+      } finally {
+        clearTimeout(timer);
+      }
+    };
+    const openPage = async () => {
+      const opened = await launched.newPage({ viewport: { width: 1600, height: 1000 } });
+      opened.on("pageerror", (error) => failures.push(error.message));
+      await opened.route("**/*", (route) =>
+        new URL(route.request().url()).origin === server.origin ? route.continue() : route.abort());
+      await opened.goto(server.url, { waitUntil: "load", timeout: timeoutMs });
+      await opened.waitForFunction((name) => typeof window[name] === "function", entry, { timeout: timeoutMs });
+      return opened;
+    };
+    let page: Page | undefined;
+    const call: EntryCall<K> = (input) => withinDeadline<EntryResults[K]>(async () => {
+      page ??= await openPage();
+      const result = await page.evaluate(async ({ name, value }) => {
+        try {
+          const entries: { [E in keyof Entries]: EntryCall<E> } = window;
+          return { ok: true as const, result: await entries[name as K](value as EntryInputs[K]) };
+        } catch (error) {
+          return {
+            ok: false as const,
+            code: error && typeof error === "object" && "code" in error ? error.code : undefined,
+            message: error instanceof Error ? error.message : String(error),
+            diagnostics: error && typeof error === "object" && "diagnostics" in error ? error.diagnostics : undefined,
+          };
+        }
+      }, { name: entry, value: input });
+      if (!result.ok) throw browserFailure(result);
+      if (failures.length) throw fail("BROWSER_BUILD_FAILED", "/browser", failures.join("\n"));
+      // Playwright serializes the selected entry’s resolved value at the page boundary.
+      return result.result as EntryResults[K];
+    });
+    return await work(call);
+  } finally {
+    try {
+      await browser?.close();
+    } finally {
+      await server.close();
+    }
+  }
+}

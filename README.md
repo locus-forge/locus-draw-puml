@@ -1,0 +1,98 @@
+# Locus Draw PUML
+
+Copy a PlantUML diagram into documentation, adapt its labels and check it
+with the renderer your readers use. The [offline gallery](docs/catalog/index.html)
+pairs 49 diagrams with native previews, short starters and line-by-line notes.
+Download the HTML file and open it locally, or [browse the examples in Markdown](skills/locus-draw-puml/references/index.md).
+
+[Authoring skill](skills/locus-draw-puml/SKILL.md) · [Documentation](docs/index.md) · [Editable examples](examples/README.md)
+
+## Add a diagram to a document
+
+For a documentation host that accepts complete diagrams in a `plantuml`
+fence, start with this exchange.
+
+````markdown
+```plantuml
+@startuml
+participant Client
+participant API
+Client -> API : Reserve seat
+API --> Client : Reservation number
+@enduml
+```
+````
+
+For example, the [full reservation sequence](skills/locus-draw-puml/assets/types/sequence/plantuml.puml)
+adds the inventory service and shows how it confirms a hold.
+
+![A client reserves a seat through the API and inventory service](skills/locus-draw-puml/assets/types/sequence/plantuml.png)
+
+Check the file locally with a PlantUML executable on `PATH`. Run these
+commands from the checkout root in a shell with `mktemp`.
+
+```sh
+sample=$(mktemp -d)
+cp skills/locus-draw-puml/assets/types/sequence/plantuml.puml "$sample/reservation.puml"
+plantuml -charset UTF-8 -failfast2 -tpng "$sample/reservation.puml"
+```
+
+Inspect `reservation.png` in that directory and run the documentation
+build. Hosts differ in their handling of fences, diagram wrappers and
+standard includes. The [authoring guide](skills/locus-draw-puml/references/authoring.md)
+covers those differences and the static image fallback.
+
+## Give the skill to an agent
+
+The directory [skills/locus-draw-puml](skills/locus-draw-puml/) contains all
+the instructions, sources and native previews. Copy it into the project's
+skill directory only where you want this option available. This example
+preserves any existing copy.
+
+```sh
+# Run from this checkout. Set project to the root of the consuming project.
+project='<project-root>'
+mkdir -p "$project/.agents/skills"
+target="$project/.agents/skills/locus-draw-puml"
+if test -e "$target" || test -L "$target"; then
+  echo "Existing skill preserved at $target"
+else
+  cp -R skills/locus-draw-puml "$target"
+fi
+```
+
+Ask for PlantUML explicitly, for example “Add a PlantUML sequence showing
+the reservation and its cancellation to the API guide.” Requests for a
+UML diagram, C4 view or flowchart alone do not select this skill.
+
+## When you need an editable scene
+
+For Excalidraw, use the optional [transfer package](transfer/README.md).
+It can also read the [earlier C4 extensions](docs/legacy/index.md).
+Keep documents portable by starting with the native examples above.
+The skill and gallery run independently of the transfer package.
+
+## Verify a checkout
+
+Use Node.js 22.12 or newer, Chrome or Chromium, PlantUML 1.2026.6 with
+Java, and Graphviz including the `patchwork`, `neato` and `nop2` engines.
+Run the full check on macOS or Linux from the repository root.
+
+```sh
+npm ci
+npm --prefix transfer ci
+npm run validate
+```
+
+The check verifies the self-contained site, renders full and short examples,
+exercises the packaged scene converter and rebuilds the editable examples
+in a temporary directory. For narrower checks see the
+[gallery build](docs/catalog/README.md#maintain-the-gallery) and the
+[scene build](examples/README.md#rebuild-the-scenes).
+
+## Origin and license
+
+The native examples, transfer code and compatibility references originated
+in [Locus Draw](https://github.com/locus-forge/locus-draw/tree/ce678ceb80b7645517b883e0f48b0e13ffa52569).
+They are maintained here under the [MIT license](LICENSE). PlantUML, Graphviz
+and Excalidraw are separate projects with their own licenses.
