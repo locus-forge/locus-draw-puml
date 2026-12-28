@@ -1,0 +1,115 @@
+name: Publish to npm
+on:
+  pull_request:
+    paths:
+      - .github/workflows/publish.yml
+      - package*.json
+      - scripts/install-skill.mjs
+      - tests/package.test.mjs
+      - skills/**
+      - docs/catalog/index.html
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Stable version on main with a matching vX.Y.Z tag
+        required: true
+        type: string
+      publish:
+        description: Publish the tested archive to npm latest
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  pack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Match the requested version, tag and main commit
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = refs/heads/main
+          [[ "$VERSION" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
+          test "$(node -p 'require("./package.json").version')" = "$VERSION"
+          test "$(git rev-parse "refs/tags/v$VERSION^{commit}")" = "$GITHUB_SHA"
+      - name: Build and test the public package
+        run: |
+          set -euo pipefail
+          npm ci --ignore-scripts --no-audit --no-fund
+          mkdir -p build/release
+          npm pack --ignore-scripts --pack-destination build/release
+          mv build/release/locus-forge-locus-draw-puml-*.tgz build/package.tgz
+          PUML_TARBALL="$PWD/build/package.tgz" npm test
+      - name: Check the unpublished version against npm
+        if: github.event_name == 'workflow_dispatch'
+        run: npm publish ./build/package.tgz --ignore-scripts --access public --dry-run
+      - uses: actions/upload-artifact@v7
+        with:
+          name: puml-package
+          path: build/package.tgz
+          if-no-files-found: error
+
+  windows:
+    name: Install the release archive on Windows
+    needs: pack
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: puml-package
+          path: build
+      - run: npm run test:package
+        env:
+          PUML_TARBALL: ${{ github.workspace }}/build/package.tgz
+
+  publish:
+    needs: windows
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: npm-release
+    concurrency: npm-release
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: puml-package
+      - name: Recheck the release after environment approval
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/heads/main" --jq .sha)" = "$GITHUB_SHA"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/tags/v$VERSION" --jq .sha)" = "$GITHUB_SHA"
+          tar -xOf package.tgz package/package.json | jq -e --arg version "$VERSION" \
+            '.name == "@locus-forge/locus-draw-puml" and .version == $version'
+      - name: Publish through the npm trusted publisher
+        run: npm publish ./package.tgz --access public --tag latest --ignore-scripts --provenance

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { cpSync, mkdirSync } from "node:fs";
+import { cpSync, mkdirSync, readdirSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -21,6 +21,10 @@ if (extra.length || !["codex", "claude"].includes(host)) {
     console.error(`Existing path preserved. Move it before reinstalling: ${target}`);
     process.exit(1);
   }
-  cpSync(source, target, { recursive: true, force: false, errorOnExist: true });
+  for (const name of readdirSync(source)) {
+    cpSync(join(source, name), join(target, name), {
+      recursive: true, force: false, errorOnExist: true,
+    });
+  }
   console.log(`Installed Locus Draw PUML at ${target}`);
 }
