@@ -1,0 +1,56 @@
+{
+  "name": "@locus-forge/locus-draw-puml-transfer",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Transfer PlantUML diagrams into editable Excalidraw scenes and read legacy Draw sources.",
+  "type": "module",
+  "license": "MIT",
+  "engines": { "node": "^20.19.0 || >=22.12.0" },
+  "bin": {
+    "locus-draw-puml": "dist/bin/locus-draw-puml.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/plantuml-transfer/index.d.ts",
+      "default": "./dist/plantuml-transfer/index.js"
+    },
+    "./source": {
+      "types": "./dist/source/index.d.ts",
+      "default": "./dist/source/index.js"
+    }
+  },
+  "files": [
+    "assets",
+    "dist",
+    "!dist/standalone/browser/**",
+    "!dist/plantuml-transfer/browser.*",
+    "!dist/standalone/node/*.d.ts",
+    "!dist/cli/*.d.ts",
+    "!dist/bin/*.d.ts",
+    "docs"
+  ],
+  "scripts": {
+    "prebuild": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\"",
+    "build": "tsc -p tsconfig.json && node scripts/build-standalone-client.mjs",
+    "test": "vitest run",
+    "test:installed": "node tests/installed.mjs",
+    "validate": "npm run build && npm test && npm run test:installed",
+    "prepack": "npm run build"
+  },
+  "dependencies": {
+    "@locus-forge/locus-draw": "0.9.11",
+    "playwright-core": "1.52.0"
+  },
+  "devDependencies": {
+    "@excalidraw/excalidraw": "0.18.1",
+    "@hpcc-js/wasm-graphviz": "1.29.2",
+    "@types/node": "^22.15.29",
+    "libavoid-js": "0.5.0-beta.5",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "tsx": "^4.19.4",
+    "typescript": "^5.8.3",
+    "vite": "7.3.8",
+    "vitest": "^3.1.4"
+  }
+}

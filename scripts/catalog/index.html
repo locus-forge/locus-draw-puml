@@ -1,0 +1,477 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="report-type" content="catalog">
+  <title>Locus Draw PUML · PlantUML examples</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --paper: #f8faf9;
+      --panel: #fff;
+      --ink: #132a38;
+      --muted: #4b616e;
+      --line: #cad6d5;
+      --accent: #126652;
+      --accent-soft: #e4f3ee;
+      --code: #eef3f2;
+      --tag: #e7f2f8;
+      --tag-ink: #1c5778;
+      font: 15px/1.5 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--ink);
+      background: var(--paper);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --paper: #101e1c;
+        --panel: #162926;
+        --ink: #e8f0ee;
+        --muted: #acbfb9;
+        --line: #405e58;
+        --accent: #7fdcb8;
+        --accent-soft: #1d3c34;
+        --code: #1d332f;
+        --tag: #1b3444;
+        --tag-ink: #9fd2ee;
+      }
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body, h1, h2, h3, p, figure, pre { margin: 0; }
+    body { container-type: inline-size; max-width: 1540px; margin: auto; padding: clamp(14px, 2vw, 22px) clamp(14px, 3vw, 40px) 42px; }
+    h1, h2 { font: 400 clamp(26px, 2.5vw, 36px)/1.15 Georgia, serif; letter-spacing: -.025em; }
+    h2 { font-size: clamp(25px, 2.3vw, 32px); }
+    h3 { font-size: 1rem; font-weight: 650; }
+    a { color: var(--accent); text-underline-offset: 3px; }
+    code, pre { font: .9rem/1.65 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    a, p, summary, button { overflow-wrap: anywhere; }
+    button, select, input, textarea {
+      min-width: 0; max-width: 100%; font: inherit; color: inherit; background: var(--panel);
+      border: 1px solid var(--line); border-radius: 7px; padding: 8px 11px;
+    }
+    :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+    button, select, summary { cursor: pointer; }
+    button, .action { font-size: .9rem; font-weight: 550; }
+    button:hover, .action:hover { color: var(--accent); background: var(--accent-soft); }
+    .primary { color: var(--panel); background: var(--accent); border-color: var(--accent); }
+    .primary:hover { color: var(--ink); border-color: var(--accent); }
+    .action { padding: 7px 3px; }
+    .row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; }
+    .between { justify-content: space-between; }
+    .muted { color: var(--muted); font-size: .9rem; }
+    .masthead { padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+    .mark { color: var(--accent); flex-shrink: 0; }
+    .filters {
+      margin: 18px 0 24px; display: grid; align-items: end; gap: 12px;
+      grid-template-columns: minmax(180px, 2.1fr) minmax(200px, 1.3fr) minmax(170px, .9fr) auto;
+    }
+    label { min-width: 0; color: var(--muted); font-size: .84rem; font-weight: 600; }
+    input, select { display: block; width: 100%; height: 42px; margin-top: 4px; color: var(--ink); font: 400 1rem system-ui; }
+    .filters button { height: 42px; }
+    .layout { display: grid; gap: clamp(18px, 2.5vw, 36px); grid-template-columns: clamp(220px, 21%, 285px) minmax(0, 1fr); }
+    #directory { min-width: 0; align-self: start; position: sticky; top: 12px; }
+    #directory summary { font-weight: 650; }
+    nav { overflow: auto; padding: 4px 10px 8px 4px; max-height: 38rem; scrollbar-color: var(--line) transparent; }
+    nav h3 { margin: 16px 0 5px; font-size: .79rem; color: var(--muted); letter-spacing: .02em; }
+    nav a { display: block; color: var(--ink); text-decoration: none; padding: 6px 10px; border-radius: 6px; font-size: .93rem; }
+    nav a:hover { background: var(--code); }
+    nav a[aria-current] {
+      color: var(--accent); background: var(--accent-soft); font-weight: 650; box-shadow: inset 3px 0 var(--accent);
+    }
+    article { min-width: 0; }
+    .tag { color: var(--tag-ink); background: var(--tag); border-radius: 5px; font-size: .84rem; padding: 3px 8px; }
+    #question { margin-top: 8px; color: var(--muted); font-size: 1.05rem; }
+    .panel { border: 1px solid var(--line); background: var(--panel); margin-top: 16px; border-radius: 11px; overflow: hidden; }
+    .panel-head { padding: 10px 16px; border-bottom: 1px solid var(--line); }
+    .preview { display: grid; place-items: center; padding: 18px; background: white; }
+    #image { max-width: 100%; max-height: 390px; object-fit: contain; }
+    #source, #starter { display: block; overflow: auto; max-height: 26rem; padding: 16px; background: var(--code); tab-size: 2; }
+    pre span { display: block; min-width: max-content; }
+    #source span::before {
+      content: attr(data-number); display: inline-block; text-align: right; margin-right: 1.3em;
+      width: 2.2em; color: var(--muted); user-select: none;
+    }
+    .highlight { background: var(--tag); box-shadow: inset 3px 0 var(--tag-ink); }
+    .guide { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 22px; gap: 18px 30px; }
+    .guide p { margin-top: 5px; color: var(--muted); }
+    .fold { margin-top: 20px; border-top: 1px solid var(--line); }
+    .fold summary { padding: 13px 2px; font-weight: 650; }
+    .fold + .fold { margin-top: 0; }
+    .fold[open] { margin-bottom: 16px; }
+    #starter { border-radius: 7px; margin: 10px 0; }
+    table { border-collapse: collapse; width: 100%; text-align: left; font-size: .92rem; }
+    th, td { padding: 8px 6px; vertical-align: top; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+    td:first-child { width: 6rem; white-space: nowrap; }
+    td button { font-variant-numeric: tabular-nums; font-size: .86rem; color: var(--accent); padding: 4px 8px; }
+    #related { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
+    dialog {
+      color: var(--ink); background: var(--panel); border-radius: 12px; border: 1px solid var(--line);
+      padding: 18px; max-width: min(94%, 44rem); max-height: 90%; overflow: auto;
+    }
+    dialog::backdrop { background: rgba(9, 25, 31, .66); }
+    dialog p { margin-top: 12px; }
+    #viewer { max-width: 96%; }
+    #viewer figure { overflow: auto; background: white; padding: 10px; margin-top: 12px; }
+    #viewer img { display: block; margin: auto; }
+    #manual-text { width: 100%; display: block; margin: 10px 0; font-size: .87rem; }
+    #notice {
+      position: fixed; inset: auto 14px 18px; width: fit-content; margin-inline: auto;
+      background: var(--ink); color: var(--panel); padding: 10px 18px; border-radius: 8px; pointer-events: none;
+    }
+    #notice:empty { display: none; }
+    @container (max-width: 790px) {
+      .layout { grid-template-columns: minmax(0, 1fr); }
+      #directory { position: static; }
+      #directory summary { padding: 10px; background: var(--accent-soft); color: var(--accent); border-radius: 7px; }
+      nav { max-height: 18rem; }
+      nav a { padding: 10px; }
+      .filters { grid-template-columns: minmax(0, 1.2fr) minmax(0, .8fr) auto; margin: 12px 0; }
+      .filters label:first-child { grid-column: 1 / -1; }
+      .guide { grid-template-columns: 1fr; }
+      .panel-head { padding: 10px; }
+      .row { gap: 8px 10px; }
+      .preview { padding: 8px; }
+    }
+    @container (max-width: 500px) {
+      #count { display: none; }
+      .masthead { padding-bottom: 10px; }
+      .filters { gap: 8px; grid-template-columns: minmax(0, 1fr) auto; }
+      .filters label:nth-child(2) { grid-column: 1 / -1; }
+      button, .action { padding: 9px; font-size: .88rem; }
+      #source, #starter { padding: 12px 8px; }
+      #source span::before { margin-right: .8em; width: 1.8em; }
+    }
+  </style>
+</head>
+<body>
+  <header class="row between masthead">
+    <div class="row">
+      <svg class="mark" aria-hidden="true" viewBox="0 0 40 40" width="38" height="38" fill="none" stroke="currentColor" stroke-width="2.3">
+        <rect x="3" y="4" width="14" height="11" rx="3"/>
+        <rect x="23" y="25" width="14" height="11" rx="3"/>
+        <path d="M10 15v10q0 5 5 5h7m-5-5 5 5-5 5M30 24V14q0-5-5-5h-7" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <h1>Locus Draw PUML</h1>
+    </div>
+    <div class="row">
+      <span class="muted" id="count"></span>
+      <button id="help">How to embed</button>
+    </div>
+  </header>
+  <noscript>Enable scripts to search the offline PlantUML examples and copy their source.</noscript>
+  <main>
+    <form class="filters" role="search" id="filters">
+      <label>Find an example
+        <input type="search" id="query" placeholder="Search by topic, question or syntax" autocomplete="off">
+      </label>
+      <label>Family
+        <select id="family"><option value="">All families</option></select>
+      </label>
+      <label>PlantUML directive
+        <select id="directive"><option value="">All directives</option></select>
+      </label>
+      <button type="reset">Reset</button>
+    </form>
+    <div class="layout">
+      <details id="directory" open>
+        <summary>Browse examples <span id="matches" class="muted" aria-live="polite"></span></summary>
+        <nav id="links" aria-label="PlantUML examples"></nav>
+      </details>
+      <p id="empty" role="status" hidden>No examples match these filters. Try a broader search or reset the filters.</p>
+      <article id="example" aria-labelledby="name">
+        <div class="row"><h2 id="name" tabindex="-1"></h2><code id="tag" class="tag"></code></div>
+        <p id="question"></p>
+        <figure class="panel">
+          <figcaption class="row between panel-head">
+            <h3>PlantUML preview</h3>
+            <div class="row">
+              <a id="png" class="action">Download PNG</a>
+              <button id="zoom">Enlarge</button>
+            </div>
+          </figcaption>
+          <div class="preview"><img id="image" alt=""></div>
+        </figure>
+        <section class="panel">
+          <div class="row between panel-head">
+            <h3>Complete source</h3>
+            <div class="row">
+              <a id="download" class="action">Download .puml</a>
+              <button id="markdown">Copy Markdown</button>
+              <button id="copy" class="primary">Copy source</button>
+            </div>
+          </div>
+          <pre id="source" aria-label="Complete PlantUML source" tabindex="0"></pre>
+        </section>
+        <div class="guide">
+          <section><h3>When to use it</h3><p id="use"></p></section>
+          <section><h3>What to check</h3><p id="limits"></p></section>
+        </div>
+        <details class="fold">
+          <summary>Walk through the source</summary>
+          <table>
+            <thead><tr><th scope="col">Lines</th><th scope="col">What they do</th></tr></thead>
+            <tbody id="notes"></tbody>
+          </table>
+        </details>
+        <details id="minimal" class="fold">
+          <summary>Minimal starter</summary>
+          <pre id="starter" aria-label="Minimal PlantUML source" tabindex="0"></pre>
+          <button id="copy-starter">Copy starter</button>
+        </details>
+        <div class="row" id="related"><h3>Related examples</h3></div>
+      </article>
+    </div>
+  </main>
+  <dialog id="viewer" aria-labelledby="viewer-name">
+    <form class="row between" method="dialog">
+      <h3 id="viewer-name"></h3>
+      <button>Close</button>
+    </form>
+    <figure tabindex="0"><img id="large" alt=""></figure>
+  </dialog>
+  <dialog id="instructions" aria-labelledby="embed-title">
+    <form class="row between" method="dialog">
+      <h3 id="embed-title">Embed a PlantUML diagram</h3>
+      <button>Close</button>
+    </form>
+    <p><b>Copy Markdown</b> wraps the complete source in a <code>plantuml</code> code fence.
+      Use it if your documentation host accepts complete PlantUML files inside Markdown.</p>
+    <p><b>Copy source</b> gives you the raw diagram. Keep its opening and closing directives
+      unless the host supplies them. For a shorter starting point, expand <b>Minimal starter</b>.</p>
+    <p>To check a downloaded file locally, run <code id="command"></code> in its folder.
+      The examples were tested with PlantUML 1.2026.6 and Graphviz. DOT diagrams require
+      Graphviz, and chart support depends on your renderer version.</p>
+    <p>If the host only displays code, save the PNG beside your document, add descriptive
+      alternative text and link the editable source.</p>
+  </dialog>
+  <dialog id="manual" aria-labelledby="copy-title">
+    <h3 id="copy-title">Copy selected text</h3>
+    <p>The browser blocked clipboard access. Use your usual copy shortcut.</p>
+    <textarea readonly rows="10" id="manual-text" aria-label="Text to copy"></textarea>
+    <form method="dialog"><button>Close</button></form>
+  </dialog>
+  <p id="notice" role="status"></p>
+  <script id="data" type="application/json">
+/* EXAMPLES */
+  </script>
+  <script>
+    "use strict";
+    const byId = (id) => document.getElementById(id);
+    const examples = JSON.parse(byId("data").textContent);
+    const bySlug = new Map(examples.map((example) => [example.slug, example]));
+    const directory = byId("directory");
+    const nav = byId("links");
+    const query = byId("query");
+    const family = byId("family");
+    const directive = byId("directive");
+    const filters = byId("filters");
+    const source = byId("source");
+    const image = byId("image");
+    const links = new Map();
+    let active;
+    let noticeTimer;
+
+    function element(tag, text) {
+      const node = document.createElement(tag);
+      node.textContent = text;
+      return node;
+    }
+
+    function exampleLink(example) {
+      const link = element("a", example.name);
+      link.href = "#" + example.slug;
+      return link;
+    }
+
+    const families = new Map();
+    for (const example of examples) {
+      if (!families.has(example.family)) {
+        const heading = element("h3", example.family);
+        families.set(example.family, heading);
+        nav.append(heading);
+        family.add(new Option(example.family, example.family));
+      }
+      const link = exampleLink(example);
+      links.set(example.slug, link);
+      nav.append(link);
+    }
+    for (const value of new Set(examples.map((entry) => entry.directive))) {
+      directive.add(new Option(value, value));
+    }
+    byId("count").textContent = examples.length + " PlantUML examples in " + families.size + " families";
+    let compact;
+    function syncDirectory() {
+      const stack = getComputedStyle(directory).position === "static";
+      if (stack !== compact) directory.open = !stack;
+      compact = stack;
+    }
+    syncDirectory();
+    new ResizeObserver(syncDirectory).observe(document.body);
+
+    function showLines(range) {
+      const [first, last = first] = range.split("–").map(Number);
+      for (const line of source.children) {
+        const number = Number(line.dataset.number);
+        line.classList.toggle("highlight", number >= first && number <= last);
+      }
+      source.focus({ preventScroll: true });
+      source.children[first - 1].scrollIntoView({ block: "center", inline: "start" });
+    }
+
+    function display(example) {
+      if (active) links.get(active.slug).removeAttribute("aria-current");
+      active = example;
+      byId("empty").hidden = Boolean(example);
+      byId("example").hidden = !example;
+      if (!example) return;
+      const { slug, name, question, preview } = example;
+      links.get(slug).setAttribute("aria-current", "true");
+      document.title = name + " · Locus Draw PUML";
+      byId("name").textContent = name;
+      byId("question").textContent = question;
+      byId("tag").textContent = example.directive;
+      image.src = preview;
+      image.alt = name + ". " + question;
+      byId("png").href = preview;
+      byId("png").download = slug + ".png";
+      byId("download").href = "data:text/plain;charset=utf-8," + encodeURIComponent(example.source);
+      byId("download").download = slug + ".puml";
+      byId("use").textContent = example.use;
+      byId("limits").textContent = example.limits;
+      byId("starter").textContent = example.starter;
+      source.replaceChildren();
+      example.source.trimEnd().split("\n").forEach((text, index) => {
+        const line = element("span", text + "\n");
+        line.dataset.number = index + 1;
+        source.append(line);
+      });
+      source.scrollTo(0, 0);
+
+      const notes = byId("notes");
+      notes.replaceChildren();
+      for (const [range, message] of example.notes) {
+        const row = notes.insertRow();
+        const mark = element("button", range);
+        mark.setAttribute("aria-label", "Show source lines " + range);
+        mark.addEventListener("click", () => showLines(range));
+        row.insertCell().append(mark);
+        const explanation = row.insertCell();
+        message.split("`").forEach((text, index) => {
+          explanation.append(index % 2 ? element("code", text) : text);
+        });
+      }
+      byId("related").replaceChildren(element("h3", "Related examples"),
+        ...example.related.map((key) => exampleLink(bySlug.get(key))));
+    }
+
+    const searchTerms = new Map(examples.map((example) => [
+      example.slug,
+      [example.slug, example.name, example.family, example.category, example.question,
+        example.use, example.limits, example.source].join(" ").toLowerCase(),
+    ]));
+
+    function filter(preferred) {
+      const text = query.value.toLowerCase().trim();
+      const words = text.split(/\s+/);
+      const matches = examples.filter((example) =>
+        (!family.value || example.family === family.value) &&
+        (!directive.value || example.directive === directive.value) &&
+        words.every((word) => searchTerms.get(example.slug).includes(word)));
+      for (const [key, heading] of families) heading.hidden = !matches.some((item) => item.family === key);
+      for (const [slug, link] of links) link.hidden = !matches.includes(bySlug.get(slug));
+      byId("matches").textContent = "(" + matches.length + ")";
+      const selected = matches.find((entry) => entry.slug === preferred)
+        || (text && matches.find((entry) => entry.name.toLowerCase().includes(text) || entry.slug === text))
+        || matches[0];
+      display(selected);
+      nav.scrollTop = 0;
+      if (selected && directory.open) {
+        const link = links.get(selected.slug);
+        const offset = link.getBoundingClientRect().top - nav.getBoundingClientRect().top;
+        if (offset + link.offsetHeight > nav.clientHeight) nav.scrollTop = offset - 32;
+      }
+    }
+
+    function clearFilters() {
+      family.value = directive.value = query.value = "";
+    }
+
+    function openExample(slug) {
+      if (links.get(slug)?.hidden) clearFilters();
+      filter(slug);
+      if (compact) directory.open = false;
+      byId("name").focus({ preventScroll: true });
+      byId("name").scrollIntoView({ block: "nearest" });
+    }
+
+    function applyFilters(preferred) {
+      filter(preferred);
+      if (active && location.hash !== "#" + active.slug) {
+        // An embedded offline viewer may prohibit URL changes.
+        try {
+          history.replaceState(null, "", "#" + active.slug);
+        } catch (error) {
+          if (error.name !== "SecurityError") throw error;
+        }
+      }
+    }
+    filters.addEventListener("input", () => applyFilters());
+    filters.addEventListener("submit", (event) => {
+      event.preventDefault();
+      if (active) openExample(active.slug);
+    });
+    filters.addEventListener("reset", (event) => {
+      event.preventDefault();
+      clearFilters();
+      applyFilters(active?.slug);
+    });
+    window.addEventListener("hashchange", () => openExample(location.hash.slice(1)));
+    document.addEventListener("click", (event) => {
+      const link = event.target.closest("a[href^='#']");
+      if (link && link.hash === location.hash) openExample(link.hash.slice(1));
+    });
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "/" && !event.ctrlKey && !event.metaKey && !event.altKey
+        && !document.querySelector("dialog[open]") && document.activeElement !== query) {
+        event.preventDefault();
+        query.select();
+      }
+    });
+    filter(location.hash.slice(1));
+    async function copy(text, message) {
+      const notice = byId("notice");
+      clearTimeout(noticeTimer);
+      notice.textContent = "";
+      try {
+        await navigator.clipboard.writeText(text);
+      } catch {
+        byId("manual-text").value = text;
+        byId("manual").showModal();
+        byId("manual-text").select();
+        return;
+      }
+      notice.textContent = message;
+      noticeTimer = setTimeout(() => { notice.textContent = ""; }, 2500);
+    }
+
+    byId("copy").addEventListener("click", () => copy(active.source, "PlantUML source copied"));
+    byId("markdown").addEventListener("click", () => {
+      copy("```plantuml\n" + active.source.trimEnd() + "\n```\n", "Markdown block copied");
+    });
+    byId("copy-starter").addEventListener("click", () => copy(active.starter, "Starter copied"));
+    byId("zoom").addEventListener("click", () => {
+      const large = byId("large");
+      large.src = image.src;
+      large.alt = image.alt;
+      large.width = Math.round(image.naturalWidth * 1.5);
+      byId("viewer-name").textContent = active.name;
+      byId("viewer").showModal();
+    });
+    byId("help").addEventListener("click", () => {
+      byId("command").textContent = "plantuml -charset UTF-8 -tpng " + (active?.slug || "diagram") + ".puml";
+      byId("instructions").showModal();
+    });
+  </script>
+</body>
+</html>

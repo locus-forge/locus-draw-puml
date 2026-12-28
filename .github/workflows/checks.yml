@@ -1,0 +1,129 @@
+name: Check examples and scene transfer
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Scan the checkout and verify the narrow scene exception
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz -o "$RUNNER_TEMP/gitleaks.tgz"
+          tar -xzf "$RUNNER_TEMP/gitleaks.tgz" -C "$RUNNER_TEMP" gitleaks
+          export PATH="$RUNNER_TEMP:$PATH"
+          gitleaks dir --redact --no-banner .
+          bash scripts/check-gitleaks-scene.sh
+      - name: Prepare native PlantUML and Graphviz
+        timeout-minutes: 5
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          packages=(graphviz)
+          # Ubuntu 26.04 ships patchwork, neato and nop2 in a separate plugin.
+          if apt-cache show libgvplugin-neato-layout8 >/dev/null 2>&1; then
+            packages+=(libgvplugin-neato-layout8)
+          fi
+          sudo apt-get install -y --no-install-recommends "${packages[@]}"
+          DOT_PATH=$(command -v dot)
+          for layout in patchwork neato nop2; do
+            "$DOT_PATH" -K"$layout" -Tpng -o "$RUNNER_TEMP/$layout.png" <<< 'graph { a [area=1, pos="0,0!"] }'
+            test -s "$RUNNER_TEMP/$layout.png"
+          done
+          PLANTUML_DIR="$RUNNER_TEMP/plantuml"
+          mkdir -p "$PLANTUML_DIR"
+          curl -fsSL --retry 3 \
+            'https://github.com/plantuml/plantuml/releases/download/v1.2026.6/plantuml-1.2026.6.jar' \
+            -o "$PLANTUML_DIR/plantuml.jar"
+          printf '#!/usr/bin/env bash\nset -euo pipefail\nexec java -Djava.awt.headless=true -jar %q "$@"\n' \
+            "$PLANTUML_DIR/plantuml.jar" > "$PLANTUML_DIR/plantuml"
+          chmod +x "$PLANTUML_DIR/plantuml"
+          echo "GRAPHVIZ_DOT=$DOT_PATH" >> "$GITHUB_ENV"
+          echo "LOCUS_DRAW_PLANTUML=$PLANTUML_DIR/plantuml" >> "$GITHUB_ENV"
+          GRAPHVIZ_DOT="$DOT_PATH" "$PLANTUML_DIR/plantuml" -version
+          echo "$PLANTUML_DIR" >> "$GITHUB_PATH"
+          CHROME=$(command -v google-chrome || command -v chromium || command -v chromium-browser)
+          test -n "$CHROME"
+          echo "CHROMIUM_PATH=$CHROME" >> "$GITHUB_ENV"
+      - name: Install test dependencies
+        run: |
+          npm ci --no-audit --no-fund
+          npm --prefix transfer ci --no-audit --no-fund
+      - name: Exercise the skill, native diagrams and editable exports
+        run: npm run validate
+      - name: Save the self-contained documentation catalog
+        uses: actions/upload-artifact@v7
+        with:
+          name: plantuml-catalog
+          path: docs/catalog/index.html
+          if-no-files-found: error
+
+  windows:
+    name: Windows archive consumer
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Prepare native PlantUML and Graphviz
+        shell: pwsh
+        run: |
+          $jarDir = New-Item -ItemType Directory "$env:RUNNER_TEMP/plantuml-jar"
+          Invoke-WebRequest 'https://github.com/plantuml/plantuml/releases/download/v1.2026.6/plantuml-1.2026.6.jar' -OutFile "$jarDir/plantuml.jar"
+          jpackage --type app-image --win-console --name PlantUML --dest "$env:RUNNER_TEMP" --input "$jarDir" --main-jar plantuml.jar --runtime-image "$env:JAVA_HOME"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $dot = Get-Command dot.exe -ErrorAction SilentlyContinue
+          if (!$dot) {
+            choco install graphviz -y --no-progress
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            $dot = Get-Item "$env:ProgramFiles/Graphviz/bin/dot.exe"
+          }
+          $env:GRAPHVIZ_DOT = if ($dot -is [System.IO.FileInfo]) { $dot.FullName } else { $dot.Source }
+          $env:LOCUS_DRAW_PLANTUML = Join-Path $env:RUNNER_TEMP 'PlantUML/PlantUML.exe'
+          & $env:GRAPHVIZ_DOT -V
+          if ($LASTEXITCODE -ne 0) { throw "Graphviz failed to start at $env:GRAPHVIZ_DOT" }
+          & $env:LOCUS_DRAW_PLANTUML --version
+          if ($LASTEXITCODE -ne 0) { throw "PlantUML version check failed at $env:LOCUS_DRAW_PLANTUML" }
+          "GRAPHVIZ_DOT=$env:GRAPHVIZ_DOT" >> $env:GITHUB_ENV
+          "LOCUS_DRAW_PLANTUML=$env:LOCUS_DRAW_PLANTUML" >> $env:GITHUB_ENV
+      - name: Install test dependencies and the matching Chromium build
+        working-directory: transfer
+        shell: pwsh
+        run: |
+          npm ci --no-audit --no-fund
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node node_modules/playwright-core/cli.js install --no-shell chromium
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $chrome = node -p "require('playwright-core').chromium.executablePath()"
+          if ($LASTEXITCODE -ne 0 -or !(Test-Path -LiteralPath $chrome -PathType Leaf)) {
+            throw "Playwright Chromium executable missing at $chrome"
+          }
+          "CHROMIUM_PATH=$chrome" >> $env:GITHUB_ENV
+      - name: Verify both installed authoring modes
+        working-directory: transfer
+        shell: pwsh
+        run: |
+          npm run build
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm run test:installed

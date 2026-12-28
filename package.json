@@ -1,0 +1,25 @@
+{
+  "name": "@locus-forge/locus-draw-puml",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "license": "MIT",
+  "description": "Native PlantUML examples, a documentation authoring skill and a standalone gallery.",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "catalog:generate": "node scripts/build-catalog.mjs",
+    "catalog:check": "node scripts/build-catalog.mjs --check",
+    "catalog:render": "node scripts/build-catalog.mjs --render",
+    "test:catalog": "node --test tests/catalog/*.test.mjs",
+    "test": "npm run catalog:check && npm run test:catalog && npm run test:examples",
+    "validate": "npm test && npm run catalog:render && npm --prefix transfer run validate && npm run scenes:check",
+    "scenes:rebuild": "node scripts/rebuild-scenes.mjs --write",
+    "scenes:check": "node scripts/rebuild-scenes.mjs",
+    "test:examples": "node --test tests/examples/*.test.mjs"
+  },
+  "devDependencies": {
+    "playwright-core": "1.52.0"
+  }
+}
