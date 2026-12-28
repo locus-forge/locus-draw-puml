@@ -1,9 +1,9 @@
 # Locus Draw PUML
 
 Copy a PlantUML diagram into documentation, adapt its labels and check it
-with the renderer your readers use. The [offline gallery](docs/catalog/index.html)
+with the renderer your readers use. The [online gallery](https://locus-forge.github.io/locus-draw-puml/)
 pairs 49 diagrams with native previews, short starters and line-by-line notes.
-Download the HTML file and open it locally, or [browse the examples in Markdown](skills/locus-draw-puml/references/index.md).
+Download the [offline gallery](https://github.com/locus-forge/locus-draw-puml/releases/latest/download/index.html) or [browse the examples in Markdown](skills/locus-draw-puml/references/index.md).
 
 [Authoring skill](skills/locus-draw-puml/SKILL.md) · [Documentation](docs/index.md) · [Editable examples](examples/README.md)
 
@@ -44,10 +44,27 @@ covers those differences and the static image fallback.
 
 ## Give the skill to an agent
 
-The directory [skills/locus-draw-puml](skills/locus-draw-puml/) contains all
-the instructions, sources and native previews. Copy it into the project's
-skill directory only where you want this option available. This example
-preserves any existing copy.
+Use Node.js 22.12 or later. Run the command for each agent you use.
+
+```sh
+# Codex
+npx @locus-forge/locus-draw-puml@0.1.0 codex
+# Claude Code
+npx @locus-forge/locus-draw-puml@0.1.0 claude
+```
+
+The installer copies the instructions, sources and previews into
+`~/.agents/skills/locus-draw-puml` for Codex or
+`~/.claude/skills/locus-draw-puml` for Claude Code. It stops if the target
+already exists. To replace an older copy, move it outside the skills directory
+first. Start a new session to use the skill.
+
+The npm package also includes the single-file gallery at
+`docs/catalog/index.html`. The optional scene converter is available
+separately in the repository.
+
+For a project-only installation from a checkout, copy the
+[skill directory](skills/locus-draw-puml/) into the project.
 
 ```sh
 # Run from this checkout. Set project to the root of the consuming project.
