@@ -1,21 +1,25 @@
 name: Publish to npm
 on:
+  release:
+    types: [published]
   pull_request:
     paths:
       - .github/workflows/publish.yml
       - package*.json
       - scripts/install-skill.mjs
+      - scripts/npm-version.mjs
+      - tests/npm-version.test.mjs
       - tests/package.test.mjs
       - skills/**
       - docs/catalog/index.html
   workflow_dispatch:
     inputs:
       version:
-        description: Stable version on main with a matching vX.Y.Z tag
-        required: true
+        description: "For main, enter X.Y.Z with a matching vX.Y.Z tag. Leave empty for dev."
+        required: false
         type: string
       publish:
-        description: Publish the tested archive to npm latest
+        description: Publish the tested archive (dev to next, main to latest)
         type: boolean
         default: false
 
@@ -24,6 +28,9 @@ permissions:
 
 jobs:
   pack:
+    if: github.event_name != 'release' || !github.event.release.prerelease
+    outputs:
+      version: ${{ steps.target.outputs.version }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -35,16 +42,18 @@ jobs:
         with:
           node-version: '24'
           package-manager-cache: false
-      - name: Match the requested version, tag and main commit
-        if: github.event_name == 'workflow_dispatch'
+      - name: Check the source and select the npm version
+        id: target
+        if: github.event_name != 'pull_request'
         env:
           VERSION: ${{ inputs.version }}
         run: |
           set -euo pipefail
-          test "$GITHUB_REF" = refs/heads/main
-          [[ "$VERSION" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
-          test "$(node -p 'require("./package.json").version')" = "$VERSION"
-          test "$(git rev-parse "refs/tags/v$VERSION^{commit}")" = "$GITHUB_SHA"
+          version=$(node scripts/npm-version.mjs)
+          if [[ "$GITHUB_REF" == refs/heads/dev ]]; then
+            npm version "$version" --no-git-tag-version --ignore-scripts
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
       - name: Build and test the public package
         run: |
           set -euo pipefail
@@ -54,8 +63,10 @@ jobs:
           mv build/release/locus-forge-locus-draw-puml-*.tgz build/package.tgz
           PUML_TARBALL="$PWD/build/package.tgz" npm test
       - name: Check the unpublished version against npm
-        if: github.event_name == 'workflow_dispatch'
-        run: npm publish ./build/package.tgz --ignore-scripts --access public --dry-run
+        if: github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && inputs.publish)
+        env:
+          DIST_TAG: ${{ github.ref == 'refs/heads/dev' && 'next' || 'latest' }}
+        run: npm publish ./build/package.tgz --ignore-scripts --access public --tag "$DIST_TAG" --dry-run
       - uses: actions/upload-artifact@v7
         with:
           name: puml-package
@@ -82,14 +93,21 @@ jobs:
       - run: npm run test:package
         env:
           PUML_TARBALL: ${{ github.workspace }}/build/package.tgz
+          PUML_EXPECTED_VERSION: ${{ needs.pack.outputs.version }}
 
   publish:
-    needs: windows
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.publish
+    needs: [pack, windows]
+    if: >-
+      (github.event_name == 'release' && !github.event.release.prerelease) ||
+      (github.event_name == 'workflow_dispatch' && inputs.publish &&
+       (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev'))
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    environment: npm-release
-    concurrency: npm-release
+    environment: ${{ github.ref == 'refs/heads/dev' && 'npm-preview' || 'npm-release' }}
+    concurrency: ${{ github.ref == 'refs/heads/dev' && 'npm-preview' || 'npm-release' }}
+    env:
+      DIST_TAG: ${{ github.ref == 'refs/heads/dev' && 'next' || 'latest' }}
+      VERSION: ${{ needs.pack.outputs.version }}
     permissions:
       contents: read
       id-token: write
@@ -101,15 +119,26 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           name: puml-package
-      - name: Recheck the release after environment approval
+      - name: Recheck the commit and archive before publishing
         env:
           GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ inputs.version }}
         run: |
           set -euo pipefail
-          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/heads/main" --jq .sha)" = "$GITHUB_SHA"
-          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/tags/v$VERSION" --jq .sha)" = "$GITHUB_SHA"
+          verify_ref() {
+            test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$1" --jq .sha)" = "$GITHUB_SHA"
+          }
+          if [[ "$DIST_TAG" == next ]]; then
+            test "$GITHUB_REF" = refs/heads/dev
+            [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+-dev\.[0-9]{8}\.g${GITHUB_SHA:0:7}$ ]]
+            verify_ref heads/dev
+          else
+            test "$DIST_TAG" = latest
+            [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+            [[ "$GITHUB_REF" == refs/heads/main || "$GITHUB_REF" == "refs/tags/v$VERSION" ]]
+            verify_ref heads/main
+            verify_ref "tags/v$VERSION"
+          fi
           tar -xOf package.tgz package/package.json | jq -e --arg version "$VERSION" \
             '.name == "@locus-forge/locus-draw-puml" and .version == $version'
       - name: Publish through the npm trusted publisher
-        run: npm publish ./package.tgz --access public --tag latest --ignore-scripts --provenance
+        run: npm publish ./package.tgz --access public --tag "$DIST_TAG" --ignore-scripts --provenance
