@@ -35,7 +35,7 @@ test("the published archive installs only the selected standalone skill", (t) =>
   const manifest = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
   const expected = JSON.parse(readFileSync("package.json", "utf8"));
   assert.equal(manifest.name, "@locus-forge/locus-draw-puml");
-  assert.equal(manifest.version, expected.version);
+  assert.equal(manifest.version, process.env.PUML_EXPECTED_VERSION || expected.version);
   assert.deepEqual(manifest.bin, { "locus-draw-puml-skill": "scripts/install-skill.mjs" });
   const binary = join(root, manifest.bin["locus-draw-puml-skill"]);
   const run = (...args) => spawnSync(process.execPath, [binary, ...args], {
