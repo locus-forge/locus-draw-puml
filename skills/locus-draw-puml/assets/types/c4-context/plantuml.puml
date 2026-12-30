@@ -1,18 +1,25 @@
 @startuml
 !include <C4/C4_Context>
 
-title Visitor permit service
-LAYOUT_LEFT_RIGHT()
-skinparam shadowing false
+title C4 system context · Permit Portal
+HIDE_PERSON_SPRITE()
+skinparam linetype polyline
 UpdateElementStyle("external_system", $bgColor="#576B7D")
 UpdateRelStyle("#000000", "#52647A")
 
-Person(visitor, "Visitor")
-System(portal, "Permit Portal", "Processes visitor permit requests")
-System_Ext(identity, "Identity Registry")
-System_Ext(mail, "Mail Relay")
+Person(visitor, "Visitor", "Applies for a permit")
+System(portal, "Permit Portal", "Issues visitor permits")
+System_Ext(identity, "Identity Registry", "Checks visitor details")
+System_Ext(mail, "Mail Relay", "Delivers permits by email")
 
 Rel(visitor, portal, "Submits visitor details")
-Rel(portal, identity, "Requests identity verification")
-Rel(portal, mail, "Sends the permit through")
+Rel(portal, identity, "Requests verification")
+Rel(portal, mail, "Queues permit email")
+
+skinparam LegendFontColor #20384D
+skinparam LegendBackgroundColor #F1F5F9
+legend
+Dark blue = person  ·  Blue = system in scope  ·  Gray = external system
+Arrows point from the requester to the provider.
+endlegend
 @enduml

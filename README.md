@@ -1,11 +1,21 @@
 # Locus Draw PUML
 
 Copy a PlantUML diagram into documentation, adapt its labels and check it
-with the renderer your readers use. The [online gallery](https://locus-forge.github.io/locus-draw-puml/)
-pairs 49 diagrams with native previews, short starters and line-by-line notes.
+with the renderer your readers use. This checkout pairs 51 diagrams with native
+previews, short starters and line-by-line notes. Browse the
+[online gallery](https://locus-forge.github.io/locus-draw-puml/).
 Download the [offline gallery](https://github.com/locus-forge/locus-draw-puml/releases/latest/download/index.html) or [browse the examples in Markdown](skills/locus-draw-puml/references/index.md).
 
 [Authoring skill](skills/locus-draw-puml/SKILL.md) · [Documentation](docs/index.md) · [Editable examples](examples/README.md)
+
+## Choose a C4 or UML diagram
+
+Use the [offline guide](skills/locus-draw-puml/references/architecture.md) to choose a view
+and review a standalone export. Follow the [permit context](skills/locus-draw-puml/references/types/c4-context.md)
+into a [dynamic scenario](skills/locus-draw-puml/references/types/c4-dynamic.md) with a rejected request
+and concurrent work. Open a [worker component](skills/locus-draw-puml/references/types/c4-component.md)
+to see a [proposed class design](skills/locus-draw-puml/references/types/c4-code.md).
+Use PlantUML with its standard library and Graphviz for the static views.
 
 ## Add a diagram to a document
 
@@ -15,10 +25,17 @@ fence, start with this exchange.
 ````markdown
 ```plantuml
 @startuml
-participant Client
-participant API
-Client -> API : Reserve seat
-API --> Client : Reservation number
+title Sequence · Reserve a seat
+hide footbox
+participant "Client" as client
+participant "Reservation API" as reservation_api
+client -> reservation_api : Reserve seat
+reservation_api --> client : Reservation number
+legend
+Solid arrow = call  ·  Dashed arrow = reply
+Vertical dashes = lifeline
+API = application programming interface
+endlegend
 @enduml
 ```
 ````
@@ -108,6 +125,9 @@ in a temporary directory. For narrower checks see the
 [scene build](examples/README.md#rebuild-the-scenes).
 
 ## Origin and license
+
+The [C4 guide](skills/locus-draw-puml/references/architecture.md) credits Simon Brown,
+links to the original CC BY 4.0 material and identifies the Locus adaptations.
 
 The native examples, transfer code and compatibility references originated
 in [Locus Draw](https://github.com/locus-forge/locus-draw/tree/ce678ceb80b7645517b883e0f48b0e13ffa52569).

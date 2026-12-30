@@ -2,10 +2,10 @@
 title: "Locus Draw PUML documentation"
 type: index
 status: active
-updated: "2026-12-27T22:11:11Z"
-source_commit: "39664c9f7da6"
-update_event: "created"
-context: "changes=L files=13"
+updated: "2026-12-30T21:22:03Z"
+source_commit: "f54e8d4d4e93"
+update_event: "user_request"
+context: "changes=XL files=49"
 description: "Choose native documentation, editable export or an existing legacy file."
 ---
 
@@ -13,6 +13,7 @@ description: "Choose native documentation, editable export or an existing legacy
 
 ## Embed a diagram
 
+- [Choose a C4 or UML view and review the export](../skills/locus-draw-puml/references/architecture.md).
 - [Choose a diagram by question](../skills/locus-draw-puml/references/index.md) and copy its starter.
 - [Check what the documentation host accepts](../skills/locus-draw-puml/references/authoring.md) before adding wrappers or includes.
 - [Use the offline gallery](catalog/README.md) to preview complete diagrams, copy Markdown or download source.

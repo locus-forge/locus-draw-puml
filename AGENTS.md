@@ -9,7 +9,7 @@ Keep repository text, code comments, examples and diagram labels in English.
 | path | what | git |
 | --- | --- | --- |
 | `README.md` | Try a documentation embed and install the optional agent skill. | tracked |
-| `skills/locus-draw-puml/` | Self-contained instructions, 49 native sources and their previews. | tracked |
+| `skills/locus-draw-puml/` | Self-contained instructions, 51 native sources and their previews. | tracked |
 | `docs/` | Gallery, transfer guides and compatibility reference. | tracked |
 | `examples/` | Editable counterparts, placement examples and older card layouts. | tracked |
 | `transfer/` | Optional conversion CLI, library, compatibility includes and tests. | tracked |

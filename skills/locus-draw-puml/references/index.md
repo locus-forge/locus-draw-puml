@@ -1,7 +1,9 @@
 # Choose a PlantUML example
 
 Open one guide for a working starter, a complete source file, a native preview
-and a line-by-line explanation. Match the reader’s question to the diagram.
+and a line-by-line explanation. For C4, sequences and classes, start with
+[view selection and review](architecture.md). It covers scope, shared names,
+arrows, conditions and a check of the final image.
 
 ## Systems and data
 
@@ -9,7 +11,9 @@ and a line-by-line explanation. Match the reader’s question to the diagram.
 | --- | --- |
 | [C4 context](types/c4-context.md) | Who uses the permit portal and which external services does it call? |
 | [C4 containers](types/c4-container.md) | Which running units handle a loan request and where is it stored? |
-| [C4 components](types/c4-component.md) | Which components deliver an SMS and which call leaves the system? |
+| [C4 components](types/c4-component.md) | Which components deliver a text message and which call leaves the system? |
+| [C4 Code](types/c4-code.md) | How could Message Formatter turn a message body into prepared text? |
+| [C4 Dynamic](types/c4-dynamic.md) | When can Permit Portal return a permit and queue email in parallel? |
 | [Architecture delta](types/architecture-delta.md) | Which service and connection change when the indexer is replaced? |
 | [IT current state](types/it-state.md) | Which owners share the live warehouse? |
 | [Nested systems](types/nested.md) | Where does a request cross an ownership boundary? |
@@ -20,7 +24,7 @@ and a line-by-line explanation. Match the reader’s question to the diagram.
 | [Data platform integration](types/dp-integration.md) | How do two producers reach two consumers through the platform? |
 | [Data platform access matrix](types/dp-security-matrix.md) | Which roles have an explicit denial and which have no recorded rule? |
 | [Deployment](types/deployment.md) | Which host runs each replica and which port connects them? |
-| [UML class](types/uml-class.md) | How do ownership, inheritance and dependency differ? |
+| [UML class](types/uml-class.md) | Which class extends Order and which objects does each order own? |
 | [Database schema](types/db-schema.md) | Which fields form a composite key and which point to the account? |
 
 ## Work and time
@@ -28,7 +32,7 @@ and a line-by-line explanation. Match the reader’s question to the diagram.
 | Diagram | Reader question |
 | --- | --- |
 | [Flowchart](types/branching-process.md) | Which outcome sends a parcel back for another address check? |
-| [Sequence](types/sequence.md) | Who sends each request, and which response returns first? |
+| [Sequence](types/sequence.md) | Who confirms a seat hold and who returns the reservation number? |
 | [State machine](types/state-machine.md) | Which event and guard allow publication? |
 | [Numbered steps](types/steps.md) | How does an editor publish a verified change? |
 | [Timeline](types/timeline.md) | Which milestones share a date and how far apart are the events? |

@@ -4,52 +4,59 @@
 
 ## When to use it
 
-Keep one participant per lifeline and one message per row. Give forward calls an
-action and replies the returned status or payload. Use autonumber to identify calls,
-dashed arrows for replies and open tips for asynchronous messages.
+Use one lifeline per participant and one main caption per message. Read
+calls and replies from top to bottom. In this successful reservation,
+only Reservation API calls Inventory. It needs the returned hold token
+before it can confirm the hold.
 
 ## Minimal source
 
 ```plantuml
 @startuml
-participant Client
-participant API
-Client -> API : Reserve seat
-API --> Client : Reservation number
+title Sequence · Reserve a seat
+hide footbox
+participant "Client" as client
+participant "Reservation API" as reservation_api
+client -> reservation_api : Reserve seat
+reservation_api --> client : Reservation number
+legend
+Solid arrow = call  ·  Dashed arrow = reply
+Vertical dashes = lifeline
+API = application programming interface
+endlegend
 @enduml
 ```
 
 ## Limits
 
-A self-call represents a local action. A loop fragment represents repetition. Split
-long exchanges at phase boundaries and check that each request still has the
-intended response.
+Use solid filled tips for calls (->), dashed lines for replies (-->) and
+open tips for asynchronous sends (->>). Keep a print font and dashed
+lifelines unless a different style is requested. A self-message is local
+work. Use loop for repetition. Split long traces at phase boundaries
+and preserve the caller, guard and outcome across the split.
 
 ## Related types
 
-Use a [data flow](data-flow.md) to trace payloads through storage. Use a
-[swimlane](swimlane.md) to show who owns each activity.
+Use a [data flow](data-flow.md) to trace payloads or a [swimlane](swimlane.md)
+for activity owners. Open [C4 Dynamic](c4-dynamic.md) for a complete
+example of `group`, `alt/else`, `par`, a self-message, an asynchronous
+send and a note. [Check the sender and outcome](../architecture.md) in the export.
 
 ## Full example
 
-![Sequence example](../../assets/types/sequence/plantuml.png)
+![Client requests a seat. Reservation API obtains a hold token, confirms it with Inventory and returns the reservation number to Client.](../../assets/types/sequence/plantuml.png)
 
 Line numbers refer to the [complete source](../../assets/types/sequence/plantuml.puml).
 
 | Lines | What they do |
 | --- | --- |
-| 1–2 | Opens and titles the exchange. |
-| 4–6 | Uses flat fills and sets the shared font and size. |
-| 7–13 | Styles message arrows, lifelines, and the participant boxes and their text. |
-| 14 | Hides repeated boxes below the lifelines. |
-| 15 | Adds a counter to each message so order is visible even across repeated participants. |
-| 17 | Puts Client first and gives it the alias used in messages. |
-| 18 | Puts Reservation API second, between Client and Inventory. |
-| 19 | Puts Inventory third. |
-| 21 | Client starts by asking Reservation API to reserve a seat. |
-| 22 | Reservation API asks Inventory to hold the seat. |
-| 23 | Inventory returns a hold token to Reservation API with a dashed message. |
-| 24 | Reservation API uses the token in its second call to Inventory. |
-| 25 | Inventory confirms to Reservation API. |
-| 26 | Reservation API returns the reservation number to Client. |
-| 27 | Closes the diagram. |
+| 1–2 | Name the view and the reservation scenario. |
+| 4–6 | Use flat fills and a compact print font. |
+| 7–13 | Set the arrow, lifeline, box and text colors. |
+| 14–15 | Hide repeated headers and number the messages in this linear exchange. Keep numbers out of permanent references. |
+| 17–19 | Declare stable aliases with the API between Client and Inventory. |
+| 21–22 | Client calls the API. Only the API asks Inventory to hold a seat. |
+| 23–24 | Inventory returns a token with a dashed reply. The API uses that token in a second call. |
+| 25–26 | Inventory confirms to the API. The API returns a reservation number to Client. |
+| 28–31 | Explain the lines, abbreviation and reading order inside the image. |
+| 32 | Close the diagram. |

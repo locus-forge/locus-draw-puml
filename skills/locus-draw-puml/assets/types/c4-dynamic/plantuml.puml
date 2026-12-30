@@ -1,0 +1,43 @@
+@startuml
+title C4 Dynamic · Permit Portal · Issue a visitor permit
+hide footbox
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 15
+skinparam sequence {
+  ArrowColor #354E65
+  LifeLineBorderColor #52647A
+  ParticipantBackgroundColor #E7F0F8
+  ParticipantBorderColor #52647A
+  ParticipantFontColor #20384D
+}
+
+actor "Visitor" as visitor
+participant "Permit Portal" as portal
+participant "Identity Registry" as identity
+participant "Mail Relay" as mail
+
+visitor -> portal : Submit details
+group Verify identity
+  portal -> identity : Check visitor
+  identity --> portal : Match result
+end
+alt Identity verified
+  portal -> portal : Issue permit
+  par Browser response
+    portal --> visitor : Printable permit
+  else Email dispatch
+    portal ->> mail : Queue permit email
+    note over mail : Delivery unconfirmed
+  end
+else No match
+  portal --> visitor : Request rejected
+end
+
+legend
+Figure = person  ·  Boxes = systems  ·  Vertical dashes = lifelines
+Solid with filled tip = call  ·  Dashed = reply  ·  Loopback = local step
+Open tip = asynchronous send  ·  Folded corner = note
+alt = one outcome  ·  par = concurrent tasks
+endlegend
+@enduml

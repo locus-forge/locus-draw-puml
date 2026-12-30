@@ -4,52 +4,62 @@
 
 ## When to use it
 
-Put independently deployed applications and stores inside a named system boundary.
-Put the technology on each unit and the protocol on the relationship. Connect the
-units themselves.
+Open one software system to show its applications and data stores.
+Name the responsibility and technology of each container. Label the
+action and the protocol between them. The Loan API records loans for
+Reader Web in the Loan Store.
 
 ## Minimal source
 
 ```plantuml
 @startuml
 !include <C4/C4_Container>
-System_Boundary(library, "Library Loans") {
-  Container(web, "Reader Web", "React")
-  Container(api, "Loan API", "Node.js")
+title C4 containers · Library Loans
+LAYOUT_LEFT_RIGHT()
+UpdateElementStyle("container", $bgColor="#2D6BA2")
+UpdateRelStyle("#000000", "#52647A")
+System_Boundary(library_loans, "Library Loans") {
+  Container(reader_web, "Reader Web", "React", "Collects loan requests")
+  Container(loan_api, "Loan API", "Node.js", "Handles loan requests")
 }
-Rel(web, api, "Requests a loan", "HTTPS")
+Rel(reader_web, loan_api, "Requests a loan", "HTTPS")
+skinparam LegendFontColor #20384D
+skinparam LegendBackgroundColor #F1F5F9
+legend
+Dashed frame = system  ·  Blue box = application
+Arrow = request  ·  HTTPS = secure web requests
+API = application programming interface
+endlegend
 @enduml
 ```
 
 ## Limits
 
-Keep in-process components in their own view. Group the applications and
-stores that belong to the system inside its boundary. The three units here
-read left to right. Keep the database symbol distinct from the applications.
+Independent deployment is a useful clue. Applications can ship together,
+and an owned database schema can be a container on shared infrastructure.
+Show calls between the units themselves. Here the web application has no
+direct connection to storage.
 
 ## Related types
 
-Use [system context](c4-context.md) to show actors and dependencies at the system
-boundary. Use [C4 component](c4-component.md) to show modules inside one running
-unit.
+Use [C4 context](c4-context.md) for the system's neighbors and
+[C4 components](c4-component.md) for the internals of one container.
+[Check ownership and protocols](../architecture.md) across views.
 
 ## Full example
 
-![C4 containers example](../../assets/types/c4-container/plantuml.png)
+![Reader Web requests a loan from the Loan API over HTTPS. Only the API writes the loan to the PostgreSQL store.](../../assets/types/c4-container/plantuml.png)
 
 Line numbers refer to the [complete source](../../assets/types/c4-container/plantuml.puml).
 
 | Lines | What they do |
 | --- | --- |
-| 1–2 | Opens a UML diagram and loads the standard C4 container macros, including the system boundary and database container. |
-| 4–6 | Titles the view, prefers left-to-right layout, and uses flat fills without shadows. |
-| 7 | Overrides the container fill after loading the C4 library. |
-| 8 | Overrides C4's default `#666666` gray relation labels with crisp black text and slate-gray arrows. |
-| 10 | Opens the Library Loans system boundary. |
-| 11 | Adds Reader Web with its React technology and interface responsibility. |
-| 12 | Adds Loan API with its Node.js technology and request-handling responsibility. |
-| 13 | Uses `ContainerDb` for the PostgreSQL Loan Store so its durable storage role has a cylinder shape. |
-| 14 | Closes the system boundary. The three declarations above are its members. |
-| 16 | Sends loan requests from the web unit to the API over HTTPS. |
-| 17 | Sends database writes from the API to the store over SQL. |
-| 18 | Closes the UML diagram. |
+| 1–2 | Load the bundled C4 container macros. |
+| 4–8 | Name Library Loans, read left to right and apply contrasting fills, labels and arrows. |
+| 10–11 | Open the system boundary and identify the React application that collects requests. |
+| 12 | Place the Node.js Loan API between the web application and the store. |
+| 13–14 | Use `ContainerDb` for the PostgreSQL store and close the system boundary. |
+| 16 | Send loan requests from Reader Web to the API over HTTPS. |
+| 17 | The API writes the loan using SQL over the PostgreSQL protocol. |
+| 19–24 | Override the library's legend colors and explain the boundary, shapes, arrows and abbreviations. |
+| 25 | Close the diagram. |

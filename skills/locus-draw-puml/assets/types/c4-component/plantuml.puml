@@ -1,27 +1,36 @@
 @startuml
 !include <C4/C4_Component>
 
-title SMS notification delivery
+title C4 components · Notification Worker
 skinparam shadowing false
 UpdateElementStyle("external_system", $bgColor="#576B7D")
 UpdateRelStyle("#000000", "#52647A")
 
 <style>
 .component {
-  MinimumWidth 212
+  MinimumWidth 224
 }
 </style>
 
 System_Boundary(notifications, "Notification Service") {
   Container_Boundary(worker, "Notification Worker") {
-    Component(job_input, "Job Input", "", "Receives the message")
-    Component(formatter, "Message Formatter", "", "Prepares message content")
-    Component(delivery_adapter, "Delivery Adapter", "", "Sends prepared content")
+    Component(job_input, "Job Input", "Technology unconfirmed", "Receives the message")
+    Component(formatter, "Message Formatter", "Technology unconfirmed", "Prepares message text")
+    Component(delivery_adapter, "Delivery Adapter", "Technology unconfirmed", "Sends prepared text")
   }
 }
-System_Ext(sms_gateway, "SMS Gateway")
+System_Ext(sms_gateway, "SMS Gateway", "Delivers text messages")
 
 Rel(job_input, formatter, "Passes message")
-Rel(formatter, delivery_adapter, "Passes prepared\ncontent")
-Rel(delivery_adapter, sms_gateway, "Sends prepared content", "HTTPS")
+Rel(formatter, delivery_adapter, "Passes prepared\ntext")
+Rel(delivery_adapter, sms_gateway, "Submits text", "HTTPS")
+
+skinparam LegendFontColor #20384D
+skinparam LegendBackgroundColor #F1F5F9
+legend
+Dashed frames = system and its container
+Blue = component  ·  Gray = external system
+Arrow = handoff  ·  SMS = text message
+HTTPS = secure web requests
+endlegend
 @enduml
