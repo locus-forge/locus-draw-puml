@@ -30,7 +30,7 @@
     "catalog:render": "node scripts/build-catalog.mjs --render",
     "test:catalog": "node --test tests/catalog/*.test.mjs",
     "test:package": "node --test tests/package.test.mjs",
-    "test": "npm run catalog:check && npm run test:catalog && npm run test:examples && node --test tests/npm-version.test.mjs && npm run test:package",
+    "test": "npm run catalog:check && npm run test:catalog && npm run test:examples && node --test tests/npm-version.test.mjs tests/pre-push.test.mjs && npm run test:package",
     "validate": "npm test && npm run catalog:render && npm --prefix transfer run validate && npm run scenes:check",
     "scenes:rebuild": "node scripts/rebuild-scenes.mjs --write",
     "scenes:check": "node scripts/rebuild-scenes.mjs",

@@ -14,8 +14,9 @@ Keep repository text, code comments, examples and diagram labels in English.
 | `examples/` | Editable counterparts, placement examples and older card layouts. | tracked |
 | `transfer/` | Optional conversion CLI, library, compatibility includes and tests. | tracked |
 | `scripts/` | Native gallery generation and editable scene rebuilds. | tracked |
-| `tests/` | Standalone skill, gallery, browser and scene inventory checks. | tracked |
-| `.github/` | Linux and Windows checks. | tracked |
+| `tests/` | Standalone skill, gallery, browser, hook and scene inventory checks. | tracked |
+| `.githooks/` | Tracked pre-push Git hook (`git config core.hooksPath .githooks`). | tracked |
+| `.github/` | Fast dev PR checks, full main checks, Pages and npm release workflows. | tracked |
 | `package.json` | Documentation checks and build commands. | tracked |
 | `package-lock.json` | Locked tooling dependencies. | tracked |
 | `.gitleaks.toml` | One generated message label in the reservation scene. | tracked |
@@ -37,8 +38,9 @@ Keep repository text, code comments, examples and diagram labels in English.
   [editable exports](examples/README.md#rebuild-the-scenes) when their source
   or converter changes. Check a moved shape and its bound connector.
 - Build the gallery from the repository root. The converter has its own
-  package and lockfile. Follow [the checkout checks](README.md#verify-a-checkout)
-  before submitting a change.
+  package and lockfile. Enable the tracked pre-push hook once per clone with
+  `git config core.hooksPath .githooks` and follow
+  [the checkout checks](README.md#verify-a-checkout) before submitting a change.
 
 With the optional Locus CLI, run `locus init --dry-run` to preview the
 local settings and the `.locus/AGENTS.md` surface registry. Keep project

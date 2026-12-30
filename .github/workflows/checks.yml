@@ -8,6 +8,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: checks-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
 jobs:
   verify:
     runs-on: ubuntu-latest
@@ -20,6 +24,18 @@ jobs:
         with:
           node-version: '24'
           package-manager-cache: false
+      - name: Determine check scope
+        id: mode
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          if [[ "$EVENT_NAME" == "workflow_dispatch" || "$REF" == "refs/heads/main" || ( "$EVENT_NAME" == "pull_request" && "$BASE_REF" == "main" ) ]]; then
+            echo "full=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "full=false" >> "$GITHUB_OUTPUT"
+          fi
       - name: Scan the checkout and verify the narrow scene exception
         shell: bash
         run: |
@@ -29,7 +45,21 @@ jobs:
           export PATH="$RUNNER_TEMP:$PATH"
           gitleaks dir --redact --no-banner .
           bash scripts/check-gitleaks-scene.sh
+      - name: Check script syntax
+        run: |
+          set -euo pipefail
+          for script in scripts/*.mjs scripts/catalog/*.mjs; do node --check "$script"; done
+      - name: Fast dev checks (catalog, examples, skill archive)
+        if: steps.mode.outputs.full != 'true'
+        run: |
+          set -euo pipefail
+          CHROME=$(command -v google-chrome || command -v chromium || command -v chromium-browser)
+          test -n "$CHROME"
+          export CHROMIUM_PATH="$CHROME"
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm test
       - name: Prepare native PlantUML and Graphviz
+        if: steps.mode.outputs.full == 'true'
         timeout-minutes: 5
         shell: bash
         run: |
@@ -62,12 +92,15 @@ jobs:
           test -n "$CHROME"
           echo "CHROMIUM_PATH=$CHROME" >> "$GITHUB_ENV"
       - name: Install test dependencies
+        if: steps.mode.outputs.full == 'true'
         run: |
           npm ci --no-audit --no-fund
           npm --prefix transfer ci --no-audit --no-fund
       - name: Exercise the skill, native diagrams and editable exports
+        if: steps.mode.outputs.full == 'true'
         run: npm run validate
       - name: Save the self-contained documentation catalog
+        if: steps.mode.outputs.full == 'true'
         uses: actions/upload-artifact@v7
         with:
           name: plantuml-catalog
@@ -76,6 +109,7 @@ jobs:
 
   windows:
     name: Windows archive consumer
+    if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main' || (github.event_name == 'pull_request' && github.base_ref == 'main')
     runs-on: windows-latest
     timeout-minutes: 20
     steps:
