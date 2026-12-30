@@ -1,0 +1,26 @@
+@startuml
+title C4 Code · Message Formatter
+caption Proposed classes inside Notification Worker’s Message Formatter
+skinparam classAttributeIconSize 0
+hide empty members
+hide circle
+skinparam linetype polyline
+
+class MessageFormatter {
+  + format(body: String): PreparedText
+}
+class MessageTemplate {
+  + render(body: String): String
+}
+class PreparedText {
+  + text: String
+}
+
+MessageFormatter ..> MessageTemplate : renders body with
+MessageFormatter ..> PreparedText : creates
+
+legend
+Box = class  ·  + = public member  ·  Parentheses mark operations
+Dashed arrows point to classes the formatter depends on.
+endlegend
+@enduml

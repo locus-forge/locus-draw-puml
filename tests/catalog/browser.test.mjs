@@ -51,6 +51,14 @@ test("the single-file catalog works without the checkout or network", async (t) 
     await noOverflow();
   }
 
+  for (const [parent, detail] of [["c4-context", "c4-dynamic"], ["c4-component", "c4-code"]]) {
+    await nav.locator(`a[href="#${parent}"]`).click();
+    await page.locator(`#related a[href="#${detail}"]`).click();
+    assert.equal(await source.textContent(), text(examples.find(({ slug }) => slug === detail).sourcePath));
+    await page.locator(`#related a[href="#${parent}"]`).click();
+    assert(page.url().endsWith("#" + parent));
+  }
+
   await page.keyboard.press("/");
   assert(await query.evaluate((input) => document.activeElement === input));
   await query.fill("reservation");

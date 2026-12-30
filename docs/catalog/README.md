@@ -2,17 +2,17 @@
 title: "PlantUML examples for documentation"
 type: guide
 status: active
-updated: "2026-12-27T22:11:11Z"
-source_commit: "39664c9f7da6"
-update_event: "created"
-context: "changes=L files=13"
+updated: "2026-12-30T21:22:04Z"
+source_commit: "f54e8d4d4e93"
+update_event: "user_request"
+context: "changes=XL files=49"
 description: "Search, copy and regenerate the offline documentation examples."
 ---
 
 # PlantUML examples for documentation
 
 Open [the gallery](index.html) in a browser or [choose a diagram by question](../../skills/locus-draw-puml/references/index.md) in Markdown.
-The gallery works as a single offline file. Its 49 examples include the
+The gallery works as a single offline file. Its 51 examples include the
 native PNG, complete source, a shorter starter and a guide to each line.
 
 ## Use an example
@@ -27,7 +27,10 @@ native PNG, complete source, a shorter starter and a guide to each line.
    for renderer requirements and a static image fallback.
 
 To share a view, append the example slug to the URL, as in
-`index.html#c4-container` or `index.html#sequence`. The [JSON index](catalog.json)
+`index.html#c4-container` or `index.html#sequence`. Follow **Related examples** from C4 context to
+[C4 Dynamic](../../skills/locus-draw-puml/references/types/c4-dynamic.md) for the permit
+scenario, or from C4 components to [C4 Code](../../skills/locus-draw-puml/references/types/c4-code.md)
+for the formatter design. The [JSON index](catalog.json)
 lists the slugs, category keys and paths relative to the repository root.
 
 The [additional examples](../../examples/README.md) cover scene transfer and

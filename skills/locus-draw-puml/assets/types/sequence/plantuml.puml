@@ -1,14 +1,14 @@
 @startuml
-title Reservation exchange
+title Sequence · Reservation exchange
 
 skinparam shadowing false
 skinparam defaultFontName Arial
 skinparam defaultFontSize 15
 skinparam sequence {
-  ArrowColor #52687C
-  LifeLineBorderColor #7890A6
+  ArrowColor #354E65
+  LifeLineBorderColor #52647A
   ParticipantBackgroundColor #E7F0F8
-  ParticipantBorderColor #7890A6
+  ParticipantBorderColor #52647A
   ParticipantFontColor #20384D
 }
 hide footbox
@@ -21,7 +21,12 @@ participant "Inventory" as inventory
 client -> reservation_api : Reserve seat
 reservation_api -> inventory : Hold seat
 inventory --> reservation_api : Hold token
-reservation_api -> inventory : Confirm hold with the token
+reservation_api -> inventory : Confirm hold (hold token)
 inventory --> reservation_api : Confirmed
 reservation_api --> client : Reservation number
+
+legend
+Solid arrow = call  ·  Dashed arrow = reply  ·  Vertical dashes = lifeline
+API = application programming interface  ·  Read steps from top to bottom.
+endlegend
 @enduml

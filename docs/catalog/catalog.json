@@ -16,11 +16,11 @@
       "category": "architecture",
       "question": "Who uses the permit portal and which external services does it call?",
       "directive": "@startuml",
-      "use": "Start with the person who initiates the work. Give the system in scope a short responsibility and name each outside dependency. Label every relationship with an action from the caller’s perspective.",
-      "limits": "The C4 library supplies the person glyph and card sizes. Check that the host bundles C4 and allows standard includes. This example reads left to right so both external calls can branch from the same portal.",
+      "use": "Show one software system and the people and neighboring systems that interact with it directly. Name the role of each participant. Here the visitor submits details to Permit Portal, which calls two external systems.",
+      "limits": "Keep implementation details and protocol names for closer views. Check that the host allows the built-in C4 include. A custom legend needs dark text on a light background after that include. Keep the type labels for readers who cannot distinguish the fills.",
       "related": [
-        "c4-container",
-        "sequence"
+        "c4-dynamic",
+        "c4-container"
       ],
       "guidePath": "skills/locus-draw-puml/references/types/c4-context.md",
       "sourcePath": "skills/locus-draw-puml/assets/types/c4-context/plantuml.puml",
@@ -33,8 +33,8 @@
       "category": "architecture",
       "question": "Which running units handle a loan request and where is it stored?",
       "directive": "@startuml",
-      "use": "Put independently deployed applications and stores inside a named system boundary. Put the technology on each unit and the protocol on the relationship. Connect the units themselves.",
-      "limits": "Keep in-process components in their own view. Group the applications and stores that belong to the system inside its boundary. The three units here read left to right. Keep the database symbol distinct from the applications.",
+      "use": "Open one software system to show its applications and data stores. Name the responsibility and technology of each container. Label the action and the protocol between them. The Loan API records loans for Reader Web in the Loan Store.",
+      "limits": "Independent deployment is a useful clue. Applications can ship together, and an owned database schema can be a container on shared infrastructure. Show calls between the units themselves. Here the web application has no direct connection to storage.",
       "related": [
         "c4-context",
         "c4-component"
@@ -48,17 +48,52 @@
       "name": "C4 components",
       "family": "Systems and data",
       "category": "architecture",
-      "question": "Which components deliver an SMS and which call leaves the system?",
+      "question": "Which components deliver a text message and which call leaves the system?",
       "directive": "@startuml",
-      "use": "Open one container and show how its components share the work. Keep other running services outside that container and external systems beyond the system boundary. Follow the message from Job Input down to Delivery Adapter, then across both boundaries to SMS Gateway.",
-      "limits": "Give peer components the same rectangular shape, width and height. Start with a shared minimum width and matching line counts. Compare the rendered frames and check the longest label for clipping. Longer text can still expand a frame. People, stores, external systems and boundaries keep their own shapes and sizes. Include only verified technology and protocol names.",
+      "use": "Open one container. Follow the message from Job Input through Message Formatter to Delivery Adapter inside Notification Worker. Only the adapter sends text to the external SMS Gateway.",
+      "limits": "Use verified technologies. This example leaves all three implementations explicitly unconfirmed. Check the protocol at the service boundary. Give peer components equal rectangular frames, a shared minimum width and matching line counts. Compare both dimensions after rendering. Longer text can still expand a frame.",
       "related": [
+        "c4-code",
         "c4-container",
         "sequence"
       ],
       "guidePath": "skills/locus-draw-puml/references/types/c4-component.md",
       "sourcePath": "skills/locus-draw-puml/assets/types/c4-component/plantuml.puml",
       "pngPath": "skills/locus-draw-puml/assets/types/c4-component/plantuml.png"
+    },
+    {
+      "slug": "c4-code",
+      "name": "C4 Code",
+      "family": "Systems and data",
+      "category": "architecture",
+      "question": "How could Message Formatter turn a message body into prepared text?",
+      "directive": "@startuml",
+      "use": "Show the implementation of one important or complex component on demand. Here a proposed design for Message Formatter in Notification Worker uses a template to turn a message body into prepared text.",
+      "limits": "Identify the parent component and the operation that needs explaining. For an existing implementation, generate the relevant types from current source when possible. Keep only the methods, fields, functions or tables needed for that question. These illustrative classes make no claim about the language deployed in Notification Worker.",
+      "related": [
+        "c4-component",
+        "uml-class"
+      ],
+      "guidePath": "skills/locus-draw-puml/references/types/c4-code.md",
+      "sourcePath": "skills/locus-draw-puml/assets/types/c4-code/plantuml.puml",
+      "pngPath": "skills/locus-draw-puml/assets/types/c4-code/plantuml.png"
+    },
+    {
+      "slug": "c4-dynamic",
+      "name": "C4 Dynamic",
+      "family": "Systems and data",
+      "category": "architecture",
+      "question": "When can Permit Portal return a permit and queue email in parallel?",
+      "directive": "@startuml",
+      "use": "Follow one application for a visitor permit. Reuse the people and systems from the static context. Here the portal checks identity before issuing a permit. After approval two independent tasks can return the printable permit and queue email in either order.",
+      "limits": "Use a named group for a phase, alt for mutually exclusive paths and par only for concurrent work. If email depends on the browser response, replace par with ordered messages. A queued email does not prove delivery. Include only the outcome supported by the evidence.",
+      "related": [
+        "c4-context",
+        "sequence"
+      ],
+      "guidePath": "skills/locus-draw-puml/references/types/c4-dynamic.md",
+      "sourcePath": "skills/locus-draw-puml/assets/types/c4-dynamic/plantuml.puml",
+      "pngPath": "skills/locus-draw-puml/assets/types/c4-dynamic/plantuml.png"
     },
     {
       "slug": "architecture-delta",
@@ -227,11 +262,12 @@
       "name": "UML class",
       "family": "Systems and data",
       "category": "uml-class",
-      "question": "How do ownership, inheritance and dependency differ?",
+      "question": "Which class extends Order and which objects does each order own?",
       "directive": "@startuml",
-      "use": "Use separate compartments for attributes and operations. Read each relationship from its line, endpoint symbol and multiplicity. Keep interfaces explicit and give each class one stable name.",
-      "limits": "Inspect the diamond, triangle and arrow ends after changing spacing. Place each multiplicity next to the class whose instances it counts.",
+      "use": "Describe the types in the Order Pricing component. Separate attributes from operations. Read each link from its line, end symbols and multiplicities. Order owns its line items. Products can outlive a catalog.",
+      "limits": "Preserve type identifiers and check operations against the code. Keep each multiplicity near the end it counts. Inspect diamonds, triangles and arrow tips after changing spacing. A UML class diagram can serve as C4 Code when it explains how one named component is implemented.",
       "related": [
+        "c4-code",
         "entity-relationship",
         "sequence"
       ],
@@ -277,13 +313,14 @@
       "name": "Sequence",
       "family": "Work and time",
       "category": "sequence",
-      "question": "Who sends each request, and which response returns first?",
+      "question": "Who confirms a seat hold and who returns the reservation number?",
       "directive": "@startuml",
-      "use": "Keep one participant per lifeline and one message per row. Give forward calls an action and replies the returned status or payload. Use autonumber to identify calls, dashed arrows for replies and open tips for asynchronous messages.",
-      "limits": "A self-call represents a local action. A loop fragment represents repetition. Split long exchanges at phase boundaries and check that each request still has the intended response.",
+      "use": "Use one lifeline per participant and one main caption per message. Read calls and replies from top to bottom. In this successful reservation, only Reservation API calls Inventory. It needs the returned hold token before it can confirm the hold.",
+      "limits": "Use solid filled tips for calls (->), dashed lines for replies (-->) and open tips for asynchronous sends (->>). Keep a print font and dashed lifelines unless a different style is requested. A self-message is local work. Use loop for repetition. Split long traces at phase boundaries and preserve the caller, guard and outcome across the split.",
       "related": [
         "data-flow",
-        "swimlane"
+        "swimlane",
+        "c4-dynamic"
       ],
       "guidePath": "skills/locus-draw-puml/references/types/sequence.md",
       "sourcePath": "skills/locus-draw-puml/assets/types/sequence/plantuml.puml",
