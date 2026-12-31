@@ -42,7 +42,7 @@
     "prepack": "npm run build"
   },
   "dependencies": {
-    "@locus-forge/locus-draw": "^0.11.1",
+    "@locus-forge/locus-draw": "^0.13.0",
     "playwright-core": "1.52.0"
   },
   "devDependencies": {
