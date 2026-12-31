@@ -1,0 +1,43 @@
+<svg width="291pt" height="257pt"
+ viewBox="0.00 0.00 291.00 257.00" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(14.4 242.1)">
+<title>Access</title>
+<polygon fill="white" stroke="none" points="-14.4,14.4 -14.4,-242.1 276.48,-242.1 276.48,14.4 -14.4,14.4"/>
+<text xml:space="preserve" text-anchor="middle" x="131.04" y="-204.7" font-family="Helvetica,sans-Serif" font-size="20.00">Release access</text>
+
+<g id="node1" class="node">
+<title>engineering</title>
+<ellipse fill="#91bef0" fill-opacity="0.360784" stroke="#345981" stroke-width="1.5" cx="86.4" cy="-86.4" rx="86.4" ry="86.4"/>
+</g>
+
+<g id="node2" class="node">
+<title>operations</title>
+<ellipse fill="#ecc487" fill-opacity="0.360784" stroke="#88612f" stroke-width="1.5" cx="175.68" cy="-86.4" rx="86.4" ry="86.4"/>
+</g>
+
+<g id="node3" class="node">
+<title>engineering_name</title>
+<text xml:space="preserve" text-anchor="middle" x="68.4" y="-181.4" font-family="Helvetica,sans-Serif" font-size="14.00" fill="#192b3d">Engineering</text>
+</g>
+
+<g id="node4" class="node">
+<title>operations_name</title>
+<text xml:space="preserve" text-anchor="middle" x="193.68" y="-181.4" font-family="Helvetica,sans-Serif" font-size="14.00" fill="#192b3d">Operations</text>
+</g>
+
+<g id="node5" class="node">
+<title>engineering_only</title>
+<text xml:space="preserve" text-anchor="middle" x="47.52" y="-80.6" font-family="Helvetica,sans-Serif" font-size="14.00" fill="#192b3d">Build</text>
+</g>
+
+<g id="node6" class="node">
+<title>both</title>
+<text xml:space="preserve" text-anchor="middle" x="131.04" y="-80.6" font-family="Helvetica,sans-Serif" font-size="14.00" fill="#8b392d">Deploy</text>
+</g>
+
+<g id="node7" class="node">
+<title>operations_only</title>
+<text xml:space="preserve" text-anchor="middle" x="214.56" y="-80.6" font-family="Helvetica,sans-Serif" font-size="14.00" fill="#192b3d">Rollback</text>
+</g>
+</g>
+</svg>
