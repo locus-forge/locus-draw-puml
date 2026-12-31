@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve, sep } from "node:path";
 import test from "node:test";
 import { notation, readExamples } from "../../scripts/catalog/examples.mjs";
-import { readPreview } from "../../scripts/catalog/render.mjs";
+import { readPreview, sanitizePlantumlSvg } from "../../scripts/catalog/render.mjs";
 
 const skill = "skills/locus-draw-puml";
 
@@ -85,6 +85,34 @@ test("rejects mismatched wrappers, multiple diagrams and external includes", () 
   assert.throws(() => notation("@startdot\n@enduml", "mixed"), /matching PlantUML directives/);
   assert.throws(() => notation("@startuml\n@enduml\n@startuml\n@enduml", "two"), /one diagram/);
   assert.throws(() => notation("@startuml\n!include ../shared.iuml\n@enduml", "shared"), /bundled C4/);
+});
+
+test("sanitizePlantumlSvg strips active markup, unquoted handlers, embeds and preserves aspect ratio", () => {
+  const dirty = [
+    '<?xml version="1.0"?>',
+    '<svg viewBox="0 0 400 200" preserveAspectRatio="none" style="width:400px;height:200px;background:#FFFFFF;" onload=alert(1)>',
+    '<script>alert(1)</script>',
+    '<foreignObject><body xmlns="http://www.w3.org/1999/xhtml">x</body></foreignObject>',
+    '<iframe src="https://evil.example"></iframe>',
+    '<image href="https://evil.example/x.png"/>',
+    '<use href="#x"/>',
+    '<a href="https://example.com"><rect width="10" height="10" onclick="alert(2)" onmouseover=alert(3)/></a>',
+    '</svg>',
+  ].join("");
+  const clean = sanitizePlantumlSvg(dirty, "dirty");
+  assert(clean.includes('preserveAspectRatio="xMidYMid meet"'));
+  assert(!clean.includes("width:400px") && !clean.includes("height:200px"));
+  assert(clean.includes('style="background:#FFFFFF"'));
+  assert(!/<(?:script|foreignObject|iframe|image|use|a)\b/i.test(clean));
+  assert(!/\son[a-z]+\s*=/i.test(clean));
+  assert.throws(
+    () => sanitizePlantumlSvg('<svg viewBox="0 0 10 10"><g data-x="javascript:alert(1)"></g></svg>', "js-uri"),
+    /unsafe SVG URI scheme/,
+  );
+  assert.throws(
+    () => sanitizePlantumlSvg('<svg viewBox="0 0 10 10"><g data-x="data:text/html,<svg/>"></g></svg>', "data-html"),
+    /unsafe data:text\/html/,
+  );
 });
 
 test("a changed source and a text error masquerading as a PNG fail the catalog check", (t) => {
