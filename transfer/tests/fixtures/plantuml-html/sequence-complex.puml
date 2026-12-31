@@ -1,0 +1,21 @@
+@startuml
+autonumber
+participant "Web App" as web
+participant "Orders API" as api
+participant "Payment Service" as pay
+
+[-> web : Submit order
+web -> api : Create order
+api -> pay : Charge card
+alt accepted
+  pay --> api : Payment ok
+  loop retry notify
+    api -> web : Order confirmed
+  end
+else declined
+  pay --> api : Payment failed
+  api -> web : Order rejected
+end
+api -> pay : Charge card
+web <- api : Final status
+@enduml

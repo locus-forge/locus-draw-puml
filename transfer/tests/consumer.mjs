@@ -4,11 +4,18 @@ import { spawnSync } from "node:child_process";
 import { access, mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import * as transfer from "@locus-forge/locus-draw-puml-transfer";
+import * as bindings from "@locus-forge/locus-draw-puml-transfer/bindings";
 import {
   DrawSourceError, locatePlantumlDiagnostics, parsePlantumlSource, printPlantumlPreview, printPlantumlSource,
 } from "@locus-forge/locus-draw-puml-transfer/source";
 
-assert.deepEqual(Object.keys(transfer).sort(), ["convertPlantumlSvg", "renderPlantumlPages"]);
+assert.deepEqual(Object.keys(transfer).sort(), [
+  "buildPlantumlHtml", "convertPlantumlSvg", "normalizePlantumlSvgForHtml", "renderPlantumlPages",
+]);
+assert.equal(typeof bindings.loadCompanionNotes, "function");
+assert.equal(typeof bindings.resolvePlantumlBindings, "function");
+assert.equal(typeof bindings.scanPlantumlBlocks, "function");
+assert.equal(typeof bindings.resolveCompanionMaterials, "function");
 const { convertPlantumlSvg, renderPlantumlPages } = transfer;
 const bin = join("node_modules", ".bin", "locus-draw-puml");
 const windows = process.platform === "win32";
@@ -31,6 +38,14 @@ const checkPng = async file => {
 const tools = invoke(["doctor"]);
 const missing = ["chromium", "plantuml", "graphviz"].filter(name => !tools[name]);
 assert.equal(missing.length, 0, `Installed CLI could not use ${missing.join(", ")}. Doctor reported ${JSON.stringify(tools)}`);
+
+const htmlHelp = spawnSync(
+  windows ? process.execPath : bin,
+  windows ? ["node_modules/@locus-forge/locus-draw-puml-transfer/dist/bin/locus-draw-puml.js", "html", "--help"] : ["html", "--help"],
+  { encoding: "utf8", timeout: 30000 },
+);
+assert.equal(htmlHelp.status, 0, htmlHelp.stderr);
+assert.match(htmlHelp.stdout, /locus-draw-puml html --source/);
 
 const graph = "digraph Request {\n  Client -> API;\n}";
 await writeFile("request graph.puml", "@startdot\n" + graph + "\n@enddot\n");
