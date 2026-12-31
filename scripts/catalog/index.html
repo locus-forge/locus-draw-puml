@@ -4,166 +4,815 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="report-type" content="catalog">
+  <meta name="color-scheme" content="light dark">
   <title>Locus Draw PUML · PlantUML examples</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a93b20' stroke-width='2'%3E%3Crect x='2.5' y='3' width='8.5' height='6.5' rx='1.5'/%3E%3Crect x='13' y='14.5' width='8.5' height='6.5' rx='1.5'/%3E%3Cpath d='M6.75 9.5v5.5a2.5 2.5 0 0 0 2.5 2.5H13M17.25 14.5V9a2.5 2.5 0 0 0-2.5-2.5H11' stroke-linecap='round'/%3E%3C/svg%3E">
   <style>
     :root {
       color-scheme: light dark;
-      --paper: #f8faf9;
-      --panel: #fff;
-      --ink: #132a38;
-      --muted: #4b616e;
-      --line: #cad6d5;
-      --accent: #126652;
-      --accent-soft: #e4f3ee;
-      --code: #eef3f2;
-      --tag: #e7f2f8;
-      --tag-ink: #1c5778;
-      font: 15px/1.5 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --paper: #f6f5f1;
+      --panel: #ffffff;
+      --surface: #fbfaf7;
+      --ink: #181a1f;
+      --muted: #4b5260;
+      --line: #d4d1c8;
+      --control-border: #6f7582;
+      --accent: #a93b20;
+      --accent-hover: #8d3019;
+      --accent-ink: #ffffff;
+      --accent-soft: #faeae4;
+      --code: #efede7;
+      --tag: #f5ebe6;
+      --tag-ink: #8a2f18;
+      --shadow: 0 1px 2px rgba(24, 26, 31, 0.05), 0 6px 18px rgba(24, 26, 31, 0.04);
+      --popover-shadow: 0 12px 32px rgba(24, 26, 31, 0.18), 0 2px 6px rgba(24, 26, 31, 0.1);
+      --font-display: "Space Grotesk", "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --font-body: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font: 15px/1.55 var(--font-body);
       color: var(--ink);
       background: var(--paper);
+      caret-color: var(--accent);
     }
     @media (prefers-color-scheme: dark) {
-      :root {
-        --paper: #101e1c;
-        --panel: #162926;
-        --ink: #e8f0ee;
-        --muted: #acbfb9;
-        --line: #405e58;
-        --accent: #7fdcb8;
-        --accent-soft: #1d3c34;
-        --code: #1d332f;
-        --tag: #1b3444;
-        --tag-ink: #9fd2ee;
+      :root:not([data-theme="light"]) {
+        --paper: #111318;
+        --panel: #181c23;
+        --surface: #212630;
+        --ink: #edf0f5;
+        --muted: #a0a8b8;
+        --line: #2a313e;
+        --control-border: #6d788d;
+        --accent: #f28b6b;
+        --accent-hover: #f7a287;
+        --accent-ink: #141110;
+        --accent-soft: #2e1d18;
+        --code: #14171d;
+        --tag: #2d1e19;
+        --tag-ink: #f5a68c;
+        --shadow: 0 1px 2px rgba(0, 0, 0, 0.25), 0 8px 24px rgba(0, 0, 0, 0.22);
+        --popover-shadow: 0 16px 40px rgba(0, 0, 0, 0.55), 0 2px 8px rgba(0, 0, 0, 0.35);
       }
+    }
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --paper: #111318;
+      --panel: #181c23;
+      --surface: #212630;
+      --ink: #edf0f5;
+      --muted: #a0a8b8;
+      --line: #2a313e;
+      --control-border: #6d788d;
+      --accent: #f28b6b;
+      --accent-hover: #f7a287;
+      --accent-ink: #141110;
+      --accent-soft: #2e1d18;
+      --code: #14171d;
+      --tag: #2d1e19;
+      --tag-ink: #f5a68c;
+      --shadow: 0 1px 2px rgba(0, 0, 0, 0.25), 0 8px 24px rgba(0, 0, 0, 0.22);
+      --popover-shadow: 0 16px 40px rgba(0, 0, 0, 0.55), 0 2px 8px rgba(0, 0, 0, 0.35);
+    }
+    :root[data-theme="light"] {
+      color-scheme: light;
     }
     * { box-sizing: border-box; }
     [hidden] { display: none !important; }
+    ::selection { background: var(--accent-soft); color: var(--ink); }
     body, h1, h2, h3, p, figure, pre { margin: 0; }
-    body { container-type: inline-size; max-width: 1540px; margin: auto; padding: clamp(14px, 2vw, 22px) clamp(14px, 3vw, 40px) 42px; }
-    h1, h2 { font: 400 clamp(26px, 2.5vw, 36px)/1.15 Georgia, serif; letter-spacing: -.025em; }
-    h2 { font-size: clamp(25px, 2.3vw, 32px); }
-    h3 { font-size: 1rem; font-weight: 650; }
+    body {
+      container-type: inline-size;
+      max-width: 1520px;
+      margin: auto;
+      padding: clamp(14px, 2vw, 22px) clamp(14px, 3vw, 36px) 48px;
+      background: var(--paper);
+      color: var(--ink);
+    }
+    h1, h2 {
+      font-family: var(--font-display);
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      line-height: 1.15;
+    }
+    h1 { font-size: clamp(24px, 2.4vw, 32px); }
+    h2 { font-size: clamp(22px, 2.1vw, 28px); }
+    h3 { font-family: var(--font-display); font-size: 0.96rem; font-weight: 650; }
     a { color: var(--accent); text-underline-offset: 3px; }
-    code, pre { font: .9rem/1.65 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    code, pre, textarea.mono { font-family: var(--font-mono); font-size: 0.86rem; line-height: 1.6; }
     a, p, summary, button { overflow-wrap: anywhere; }
     button, select, input, textarea {
-      min-width: 0; max-width: 100%; font: inherit; color: inherit; background: var(--panel);
-      border: 1px solid var(--line); border-radius: 7px; padding: 8px 11px;
+      min-width: 0;
+      max-width: 100%;
+      font: inherit;
+      color: var(--ink);
+      background: var(--panel);
+      border: 1px solid var(--control-border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      transition: border-color 140ms ease, color 140ms ease;
     }
+    input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
     :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
     button, select, summary { cursor: pointer; }
-    button, .action { font-size: .9rem; font-weight: 550; }
-    button:hover, .action:hover { color: var(--accent); background: var(--accent-soft); }
-    .primary { color: var(--panel); background: var(--accent); border-color: var(--accent); }
-    .primary:hover { color: var(--ink); border-color: var(--accent); }
-    .action { padding: 7px 3px; }
-    .row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; }
+    button, .action { font-size: 0.88rem; font-weight: 600; }
+    button:hover, .action:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+    .primary {
+      color: var(--accent-ink);
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+    .primary:hover {
+      color: var(--accent-ink);
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+    .btn-ghost {
+      background: transparent;
+      border-color: var(--control-border);
+      color: var(--ink);
+    }
+    .action {
+      display: inline-flex;
+      align-items: center;
+      text-decoration: none;
+      padding: 7px 11px;
+      border: 1px solid var(--control-border);
+      border-radius: 8px;
+      background: var(--panel);
+      color: var(--ink);
+    }
+    .row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }
     .between { justify-content: space-between; }
-    .muted { color: var(--muted); font-size: .9rem; }
-    .masthead { padding-bottom: 16px; border-bottom: 1px solid var(--line); }
-    .mark { color: var(--accent); flex-shrink: 0; }
+    .muted { color: var(--muted); font-size: 0.88rem; }
+    .tabular { font-variant-numeric: tabular-nums; }
+
+    /* Top masthead & sibling switcher */
+    .masthead {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px 16px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--line);
+    }
+    .brand-group { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 14px; min-width: 0; }
+    .brand-mark {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid var(--line);
+      flex-shrink: 0;
+    }
+    .switcher {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px;
+      border-radius: 10px;
+      background: var(--surface);
+      border: 1px solid var(--control-border);
+    }
+    .switcher-active,
+    .switcher-link {
+      display: inline-flex;
+      align-items: center;
+      padding: 6px 12px;
+      border-radius: 7px;
+      font-family: var(--font-display);
+      font-size: 0.88rem;
+      font-weight: 650;
+      text-decoration: none;
+      line-height: 1.2;
+    }
+    .switcher-active {
+      background: var(--accent);
+      color: var(--accent-ink);
+    }
+    .switcher-link {
+      color: var(--ink);
+    }
+    .switcher-link:hover {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+    .masthead-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+
+    /* Collapsible Install & Quick Start hero */
+    .install-hero {
+      margin-top: 16px;
+      padding: clamp(16px, 2vw, 22px);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: var(--panel);
+      box-shadow: var(--shadow);
+      display: grid;
+      gap: 16px 24px;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+      align-items: center;
+    }
+    .install-hero > * { min-width: 0; }
+    .hero-desc { margin-top: 8px; color: var(--muted); max-width: 56ch; }
+    .hero-sibling {
+      display: inline-flex;
+      align-items: center;
+      margin-top: 10px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--accent);
+      text-decoration: none;
+    }
+    .hero-sibling:hover { text-decoration: underline; }
+    .install-box {
+      min-width: 0;
+      padding: 14px;
+      border-radius: 11px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      display: grid;
+      gap: 10px;
+    }
+    .install-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .step-label {
+      font-family: var(--font-display);
+      font-size: 0.82rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+    }
+    .host-pills { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+    .tab.compact {
+      padding: 5px 10px;
+      min-height: 32px;
+      font-size: 0.82rem;
+      border-radius: 7px;
+      background: var(--panel);
+      border: 1px solid var(--control-border);
+      color: var(--ink);
+    }
+    .tab.compact[aria-pressed="true"] {
+      background: var(--accent);
+      color: var(--accent-ink);
+      border-color: var(--accent);
+    }
+    .cmd-row {
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 8px 6px 12px;
+      border-radius: 8px;
+      background: var(--code);
+      border: 1px solid var(--line);
+    }
+    .cmd-row code {
+      min-width: 0;
+      flex: 1 1 auto;
+      overflow-x: auto;
+      white-space: nowrap;
+      color: var(--ink);
+    }
+    .install-step2 { font-size: 0.86rem; color: var(--muted); }
+    .install-step2 strong { color: var(--ink); }
+
+    /* Filters toolbar */
     .filters {
-      margin: 18px 0 24px; display: grid; align-items: end; gap: 12px;
-      grid-template-columns: minmax(180px, 2.1fr) minmax(200px, 1.3fr) minmax(170px, .9fr) auto;
+      margin: 18px 0 20px;
+      display: grid;
+      align-items: end;
+      gap: 12px;
+      grid-template-columns: minmax(180px, 2.2fr) minmax(180px, 1.2fr) minmax(160px, 0.9fr) auto;
     }
-    label { min-width: 0; color: var(--muted); font-size: .84rem; font-weight: 600; }
-    input, select { display: block; width: 100%; height: 42px; margin-top: 4px; color: var(--ink); font: 400 1rem system-ui; }
+    .filters label { min-width: 0; color: var(--muted); font-size: 0.82rem; font-weight: 650; }
+    .filters input, .filters select {
+      display: block;
+      width: 100%;
+      height: 42px;
+      margin-top: 4px;
+      color: var(--ink);
+      font: 400 0.96rem var(--font-body);
+    }
     .filters button { height: 42px; }
-    .layout { display: grid; gap: clamp(18px, 2.5vw, 36px); grid-template-columns: clamp(220px, 21%, 285px) minmax(0, 1fr); }
-    #directory { min-width: 0; align-self: start; position: sticky; top: 12px; }
-    #directory summary { font-weight: 650; }
-    nav { overflow: auto; padding: 4px 10px 8px 4px; max-height: 38rem; scrollbar-color: var(--line) transparent; }
-    nav h3 { margin: 16px 0 5px; font-size: .79rem; color: var(--muted); letter-spacing: .02em; }
-    nav a { display: block; color: var(--ink); text-decoration: none; padding: 6px 10px; border-radius: 6px; font-size: .93rem; }
-    nav a:hover { background: var(--code); }
-    nav a[aria-current] {
-      color: var(--accent); background: var(--accent-soft); font-weight: 650; box-shadow: inset 3px 0 var(--accent);
+
+    /* Main two-column layout: persistent sidebar + stage */
+    .layout {
+      display: grid;
+      gap: clamp(18px, 2.4vw, 30px);
+      grid-template-columns: clamp(230px, 22%, 288px) minmax(0, 1fr);
     }
+    #directory {
+      min-width: 0;
+      align-self: start;
+      position: sticky;
+      top: 14px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 10px 8px;
+      box-shadow: var(--shadow);
+    }
+    #directory summary {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 0.9rem;
+      padding: 6px 8px;
+      border-radius: 7px;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    #directory summary::-webkit-details-marker { display: none; }
+    nav {
+      overflow: auto;
+      padding: 4px 6px 6px;
+      max-height: calc(100vh - 150px);
+      scrollbar-color: var(--control-border) transparent;
+    }
+    .nav-group {
+      margin: 14px 0 4px;
+      padding: 0 8px;
+      font-family: var(--font-display);
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+    .nav-group:first-child { margin-top: 6px; }
+    nav a {
+      display: block;
+      color: var(--ink);
+      text-decoration: none;
+      padding: 6px 10px;
+      border-radius: 7px;
+      font-size: 0.9rem;
+      line-height: 1.35;
+    }
+    nav a:hover { background: var(--surface); color: var(--accent); }
+    nav a[aria-current] {
+      color: var(--accent);
+      background: var(--accent-soft);
+      font-weight: 650;
+      box-shadow: inset 3px 0 var(--accent);
+    }
+
+    /* Example detail article */
     article { min-width: 0; }
-    .tag { color: var(--tag-ink); background: var(--tag); border-radius: 5px; font-size: .84rem; padding: 3px 8px; }
-    #question { margin-top: 8px; color: var(--muted); font-size: 1.05rem; }
-    .panel { border: 1px solid var(--line); background: var(--panel); margin-top: 16px; border-radius: 11px; overflow: hidden; }
-    .panel-head { padding: 10px 16px; border-bottom: 1px solid var(--line); }
-    .preview { display: grid; place-items: center; padding: 18px; background: white; }
-    #image { max-width: 100%; max-height: 390px; object-fit: contain; }
-    #source, #starter { display: block; overflow: auto; max-height: 26rem; padding: 16px; background: var(--code); tab-size: 2; }
+    .tag {
+      color: var(--tag-ink);
+      background: var(--tag);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      font-size: 0.82rem;
+      padding: 2px 8px;
+      font-weight: 600;
+    }
+    #question { margin-top: 6px; color: var(--muted); font-size: 1rem; }
+    .panel {
+      border: 1px solid var(--line);
+      background: var(--panel);
+      margin-top: 16px;
+      border-radius: 13px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+    .panel-head {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--line);
+      background: var(--surface);
+    }
+
+    /* Single unified 1:1 interactive SVG stage + anchored popover */
+    .stage-panel { overflow: visible; }
+    .stage-panel .panel-head { border-radius: 12px 12px 0 0; }
+    .stage-shell {
+      position: relative;
+      background: #ffffff;
+      border-radius: 0 0 12px 12px;
+      min-height: 220px;
+    }
+    .stage-viewport {
+      overflow: auto;
+      max-height: 560px;
+      padding: 18px;
+      display: grid;
+      place-items: center;
+      background: #ffffff;
+      border-radius: 0 0 12px 12px;
+    }
+    .stage-canvas {
+      transform-origin: top left;
+      transition: transform 140ms ease;
+      max-width: 100%;
+    }
+    .stage-canvas svg {
+      display: block;
+      max-width: 100%;
+      height: auto !important;
+    }
+    .stage-canvas [data-puml-hit] {
+      cursor: pointer;
+      transition: opacity 120ms ease, filter 120ms ease;
+    }
+    .stage-canvas [data-puml-hit]:hover {
+      opacity: 0.86;
+      filter: drop-shadow(0 0 4px rgba(169, 59, 32, 0.45));
+    }
+    .stage-canvas [data-puml-hit].puml-active {
+      filter: drop-shadow(0 0 6px rgba(169, 59, 32, 0.72));
+    }
+    .stage-canvas [data-puml-hit]:focus-visible {
+      outline: 3px solid #a93b20;
+      outline-offset: 2px;
+    }
+    .stage-hint {
+      margin: 0;
+      padding: 8px 14px;
+      border-top: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--muted);
+      font-size: 0.82rem;
+      border-radius: 0 0 12px 12px;
+    }
+    .zoom-group { display: inline-flex; align-items: center; gap: 4px; }
+    .zoom-group button { padding: 5px 9px; font-size: 0.82rem; min-width: 34px; }
+
+    /* Floating anchored popover (closes on outside click, Escape, and x) */
+    .popover {
+      position: absolute;
+      z-index: 30;
+      width: min(350px, calc(100% - 16px));
+      max-height: min(360px, calc(100% - 16px));
+      overflow: auto;
+      background: var(--panel);
+      color: var(--ink);
+      border: 1px solid var(--control-border);
+      border-radius: 12px;
+      box-shadow: var(--popover-shadow);
+      padding: 12px 14px;
+      display: grid;
+      gap: 8px;
+    }
+    .popover-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .popover-title-wrap { min-width: 0; display: grid; gap: 4px; }
+    .popover-title {
+      font-family: var(--font-display);
+      font-size: 0.96rem;
+      font-weight: 700;
+      line-height: 1.25;
+      color: var(--ink);
+    }
+    .popover-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+    .popover-close {
+      padding: 4px 9px;
+      font-size: 1rem;
+      line-height: 1.1;
+      border-radius: 7px;
+      flex-shrink: 0;
+    }
+    .popover-body { font-size: 0.88rem; color: var(--ink); line-height: 1.5; }
+    .popover-snippet {
+      padding: 8px 10px;
+      border-radius: 7px;
+      background: var(--code);
+      border: 1px solid var(--line);
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      overflow-x: auto;
+      white-space: pre;
+      color: var(--ink);
+    }
+    .popover-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding-top: 2px; }
+    .popover-actions button { padding: 5px 10px; font-size: 0.8rem; }
+
+    /* Prompt-first band */
+    .prompt-band {
+      margin-top: 16px;
+      padding: 16px;
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      background: var(--panel);
+      box-shadow: var(--shadow);
+      display: grid;
+      gap: 10px;
+    }
+    .prompt-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px 14px;
+    }
+    .prompt-check {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.86rem;
+      font-weight: 550;
+      color: var(--ink);
+      cursor: pointer;
+    }
+    .prompt-check input { width: 16px; height: 16px; margin: 0; accent-color: var(--accent); cursor: pointer; }
+    #prompt-area {
+      width: 100%;
+      min-height: 112px;
+      resize: vertical;
+      background: var(--surface);
+      color: var(--ink);
+      border: 1px solid var(--control-border);
+      border-radius: 9px;
+      padding: 11px 12px;
+      font: 400 0.88rem/1.55 var(--font-mono);
+    }
+    .prompt-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    /* Guidance row */
+    .guide {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      margin-top: 18px;
+      padding-top: 16px;
+      border-top: 1px solid var(--line);
+      gap: 16px 28px;
+    }
+    .guide p { margin-top: 5px; color: var(--muted); font-size: 0.92rem; }
+
+    /* Collapsed technical reference disclosure */
+    .tech-disclosure {
+      margin-top: 18px;
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      background: var(--panel);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+    .tech-disclosure > summary {
+      padding: 12px 16px;
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 0.94rem;
+      background: var(--surface);
+      color: var(--ink);
+    }
+    .tech-body { padding: 14px 16px 16px; border-top: 1px solid var(--line); display: grid; gap: 16px; }
+    #source, #starter {
+      display: block;
+      overflow: auto;
+      max-height: 24rem;
+      padding: 14px;
+      background: var(--code);
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      tab-size: 2;
+    }
     pre span { display: block; min-width: max-content; }
     #source span::before {
-      content: attr(data-number); display: inline-block; text-align: right; margin-right: 1.3em;
-      width: 2.2em; color: var(--muted); user-select: none;
+      content: attr(data-number);
+      display: inline-block;
+      text-align: right;
+      margin-right: 1.2em;
+      width: 2.2em;
+      color: var(--muted);
+      user-select: none;
+      font-variant-numeric: tabular-nums;
     }
-    .highlight { background: var(--tag); box-shadow: inset 3px 0 var(--tag-ink); }
-    .guide { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 22px; gap: 18px 30px; }
-    .guide p { margin-top: 5px; color: var(--muted); }
-    .fold { margin-top: 20px; border-top: 1px solid var(--line); }
-    .fold summary { padding: 13px 2px; font-weight: 650; }
-    .fold + .fold { margin-top: 0; }
-    .fold[open] { margin-bottom: 16px; }
-    #starter { border-radius: 7px; margin: 10px 0; }
-    table { border-collapse: collapse; width: 100%; text-align: left; font-size: .92rem; }
+    .highlight { background: var(--accent-soft); box-shadow: inset 3px 0 var(--accent); }
+    .fold { border-top: 1px solid var(--line); padding-top: 4px; }
+    .fold summary { padding: 10px 2px; font-weight: 650; }
+    #starter { margin: 8px 0 10px; }
+    table { border-collapse: collapse; width: 100%; text-align: left; font-size: 0.9rem; }
     th, td { padding: 8px 6px; vertical-align: top; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
     td:first-child { width: 6rem; white-space: nowrap; }
-    td button { font-variant-numeric: tabular-nums; font-size: .86rem; color: var(--accent); padding: 4px 8px; }
-    #related { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
-    dialog {
-      color: var(--ink); background: var(--panel); border-radius: 12px; border: 1px solid var(--line);
-      padding: 18px; max-width: min(94%, 44rem); max-height: 90%; overflow: auto;
+    td button { font-variant-numeric: tabular-nums; font-size: 0.84rem; color: var(--accent); padding: 4px 8px; }
+    .cli-box {
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: var(--code);
+      border: 1px solid var(--line);
+      font-size: 0.84rem;
+      overflow-x: auto;
     }
-    dialog::backdrop { background: rgba(9, 25, 31, .66); }
+    #related {
+      margin-top: 18px;
+      padding-top: 16px;
+      border-top: 1px solid var(--line);
+    }
+    #related a {
+      text-decoration: none;
+      padding: 5px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--control-border);
+      background: var(--panel);
+      color: var(--ink);
+      font-size: 0.86rem;
+      font-weight: 550;
+    }
+    #related a:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+
+    /* Empty state */
+    .empty-box {
+      padding: 24px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: var(--panel);
+      display: grid;
+      gap: 12px;
+      justify-items: start;
+    }
+
+    /* Dialogs & toast */
+    dialog {
+      color: var(--ink);
+      background: var(--panel);
+      border-radius: 14px;
+      border: 1px solid var(--control-border);
+      padding: 18px;
+      max-width: min(94%, 46rem);
+      max-height: 90%;
+      overflow: auto;
+    }
+    dialog::backdrop { background: rgba(17, 19, 24, 0.68); }
     dialog p { margin-top: 12px; }
-    #viewer { max-width: 96%; }
-    #viewer figure { overflow: auto; background: white; padding: 10px; margin-top: 12px; }
-    #viewer img { display: block; margin: auto; }
-    #manual-text { width: 100%; display: block; margin: 10px 0; font-size: .87rem; }
+    #viewer { max-width: 96%; width: min(96vw, 1200px); }
+    #viewer figure {
+      overflow: auto;
+      background: #ffffff;
+      padding: 14px;
+      margin-top: 12px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+    }
+    #viewer img { display: block; margin: auto; max-width: none; }
+    #manual-text { width: 100%; display: block; margin: 10px 0; font-size: 0.86rem; }
     #notice {
-      position: fixed; inset: auto 14px 18px; width: fit-content; margin-inline: auto;
-      background: var(--ink); color: var(--panel); padding: 10px 18px; border-radius: 8px; pointer-events: none;
+      position: fixed;
+      inset: auto 14px 18px;
+      width: fit-content;
+      margin-inline: auto;
+      background: var(--ink);
+      color: var(--panel);
+      padding: 10px 18px;
+      border-radius: 9px;
+      box-shadow: var(--popover-shadow);
+      pointer-events: none;
+      z-index: 50;
+      font-weight: 600;
+      font-size: 0.88rem;
     }
     #notice:empty { display: none; }
-    @container (max-width: 790px) {
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+    }
+    @container (max-width: 900px) {
+      .install-hero { grid-template-columns: minmax(0, 1fr); }
       .layout { grid-template-columns: minmax(0, 1fr); }
       #directory { position: static; }
-      #directory summary { padding: 10px; background: var(--accent-soft); color: var(--accent); border-radius: 7px; }
+      #directory summary {
+        min-height: 44px;
+        background: var(--accent-soft);
+        color: var(--accent);
+        padding: 10px 12px;
+      }
       nav { max-height: 18rem; }
-      nav a { padding: 10px; }
-      .filters { grid-template-columns: minmax(0, 1.2fr) minmax(0, .8fr) auto; margin: 12px 0; }
+      nav a { min-height: 44px; display: flex; align-items: center; padding: 10px 12px; }
+      .filters { grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr) auto; margin: 12px 0 16px; }
       .filters label:first-child { grid-column: 1 / -1; }
       .guide { grid-template-columns: 1fr; }
-      .panel-head { padding: 10px; }
-      .row { gap: 8px 10px; }
-      .preview { padding: 8px; }
+      .stage-viewport { padding: 10px; }
+      .filters input, .filters select, .filters button { height: auto; min-height: 44px; }
+    }
+    @media (max-width: 900px), (pointer: coarse) {
+      button,
+      .action,
+      .filters input,
+      .filters select,
+      .switcher-active,
+      .switcher-link,
+      .tab.compact,
+      .hero-sibling,
+      .prompt-check,
+      #directory summary,
+      nav a,
+      .tech-disclosure > summary,
+      .fold summary,
+      #related a {
+        min-height: 44px;
+      }
+      .zoom-group button,
+      .popover-close,
+      td button {
+        min-width: 44px;
+        min-height: 44px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .tech-disclosure > summary,
+      .fold summary {
+        display: flex;
+        align-items: center;
+      }
+      .hero-sibling,
+      .prompt-check,
+      #related a {
+        display: inline-flex;
+        align-items: center;
+      }
     }
     @container (max-width: 500px) {
       #count { display: none; }
       .masthead { padding-bottom: 10px; }
       .filters { gap: 8px; grid-template-columns: minmax(0, 1fr) auto; }
       .filters label:nth-child(2) { grid-column: 1 / -1; }
-      button, .action { padding: 9px; font-size: .88rem; }
       #source, #starter { padding: 12px 8px; }
-      #source span::before { margin-right: .8em; width: 1.8em; }
+      #source span::before { margin-right: 0.7em; width: 1.8em; }
     }
   </style>
 </head>
 <body>
-  <header class="row between masthead">
-    <div class="row">
-      <svg class="mark" aria-hidden="true" viewBox="0 0 40 40" width="38" height="38" fill="none" stroke="currentColor" stroke-width="2.3">
-        <rect x="3" y="4" width="14" height="11" rx="3"/>
-        <rect x="23" y="25" width="14" height="11" rx="3"/>
-        <path d="M10 15v10q0 5 5 5h7m-5-5 5 5-5 5M30 24V14q0-5-5-5h-7" stroke-linecap="round" stroke-linejoin="round"/>
-      </svg>
-      <h1>Locus Draw PUML</h1>
+  <header class="masthead">
+    <div class="brand-group">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="2.5" y="3" width="8.5" height="6.5" rx="1.5"/>
+          <rect x="13" y="14.5" width="8.5" height="6.5" rx="1.5"/>
+          <path d="M6.75 9.5v5.5a2.5 2.5 0 0 0 2.5 2.5H13M17.25 14.5V9a2.5 2.5 0 0 0-2.5-2.5H11" stroke-linecap="round"/>
+        </svg>
+      </span>
+      <div class="switcher" role="group" aria-label="Switch diagram catalog">
+        <a class="switcher-link" href="https://locus-forge.github.io/locus-draw/">Locus Draw</a>
+        <span class="switcher-active" aria-current="page">Locus Draw PUML</span>
+      </div>
+      <span class="muted tabular" id="count"></span>
     </div>
-    <div class="row">
-      <span class="muted" id="count"></span>
-      <button id="help">How to embed</button>
+    <div class="masthead-actions">
+      <button type="button" id="toggle-install" aria-expanded="true" aria-controls="install-hero">Hide install</button>
+      <button type="button" id="toggle-theme">Dark mode</button>
+      <button type="button" id="help">How to embed</button>
     </div>
   </header>
-  <noscript>Enable scripts to search the offline PlantUML examples and copy their source.</noscript>
+
+  <section class="install-hero" id="install-hero" aria-label="Install and quick start">
+    <div>
+      <h1>Locus Draw PUML</h1>
+      <p class="hero-desc">
+        Author native PlantUML diagrams for Markdown, PR diffs, and interactive HTML with your coding agent.
+      </p>
+      <a class="hero-sibling" href="https://locus-forge.github.io/locus-draw/">
+        Need editable Excalidraw scenes in JavaScript? Open Locus Draw →
+      </a>
+    </div>
+    <div class="install-box">
+      <div class="install-head">
+        <span class="step-label">1. Install the agent skill</span>
+        <div class="host-pills" role="group" aria-label="Select install target">
+          <button type="button" class="tab compact" data-install-host="codex" aria-pressed="true">Codex</button>
+          <button type="button" class="tab compact" data-install-host="claude" aria-pressed="false">Claude Code</button>
+          <button type="button" class="tab compact" data-install-host="npm" aria-pressed="false">npm</button>
+        </div>
+      </div>
+      <div class="cmd-row">
+        <code id="install-cmd">npx @locus-forge/locus-draw-puml codex</code>
+        <button type="button" id="copy-install">Copy</button>
+      </div>
+      <p class="install-step2">
+        <strong>2. Prompt your agent:</strong> choose a diagram in the sidebar, click <strong>Copy prompt</strong>, and paste it into your chat.
+      </p>
+    </div>
+  </section>
+
+  <noscript>Enable scripts to browse the offline PlantUML examples, inspect diagram notes, and copy prompts.</noscript>
+
   <main>
     <form class="filters" role="search" id="filters">
-      <label>Find an example
-        <input type="search" id="query" placeholder="Search by topic, question or syntax" autocomplete="off">
+      <label>Find a diagram
+        <input type="search" id="query" placeholder="Search by diagram, question, or syntax (e.g. C4, sequence, gantt)..." autocomplete="off">
       </label>
       <label>Family
         <select id="family"><option value="">All families</option></select>
@@ -171,58 +820,129 @@
       <label>PlantUML directive
         <select id="directive"><option value="">All directives</option></select>
       </label>
-      <button type="reset">Reset</button>
+      <button type="reset" id="reset-filters">Reset</button>
     </form>
+
     <div class="layout">
       <details id="directory" open>
-        <summary>Browse examples <span id="matches" class="muted" aria-live="polite"></span></summary>
+        <summary>
+          <span>Diagram types</span>
+          <span id="matches" class="muted tabular" aria-live="polite"></span>
+        </summary>
         <nav id="links" aria-label="PlantUML examples"></nav>
       </details>
-      <p id="empty" role="status" hidden>No examples match these filters. Try a broader search or reset the filters.</p>
+
+      <div id="empty" class="empty-box" role="status" hidden>
+        <p>No examples match these filters. Try a broader search or reset the filters.</p>
+        <button type="button" id="empty-reset">Reset filters</button>
+      </div>
+
       <article id="example" aria-labelledby="name">
-        <div class="row"><h2 id="name" tabindex="-1"></h2><code id="tag" class="tag"></code></div>
+        <div class="row">
+          <h2 id="name" tabindex="-1"></h2>
+          <code id="tag" class="tag"></code>
+        </div>
         <p id="question"></p>
-        <figure class="panel">
+
+        <figure class="panel stage-panel">
           <figcaption class="row between panel-head">
-            <h3>PlantUML preview</h3>
+            <h3 id="stage-title">Interactive diagram</h3>
             <div class="row">
-              <a id="png" class="action">Download PNG</a>
-              <button id="zoom">Enlarge</button>
+              <div class="zoom-group" role="group" aria-label="Diagram zoom">
+                <button type="button" id="zoom-out" aria-label="Zoom out">−</button>
+                <button type="button" id="zoom-reset" class="tabular" aria-label="Reset zoom">100%</button>
+                <button type="button" id="zoom-in" aria-label="Zoom in">+</button>
+              </div>
+              <button type="button" id="zoom">Enlarge</button>
             </div>
           </figcaption>
-          <div class="preview"><img id="image" alt=""></div>
-        </figure>
-        <section class="panel">
-          <div class="row between panel-head">
-            <h3>Complete source</h3>
-            <div class="row">
-              <a id="download" class="action">Download .puml</a>
-              <button id="markdown">Copy Markdown</button>
-              <button id="copy" class="primary">Copy source</button>
+          <div class="stage-shell" id="stage-shell">
+            <div class="stage-viewport" id="stage-viewport">
+              <div class="stage-canvas" id="stage-canvas"></div>
             </div>
+            <aside class="popover" id="popover" role="dialog" aria-modal="false" data-puml-popover="true" aria-label="Element details" hidden>
+              <div class="popover-head">
+                <div class="popover-title-wrap">
+                  <div class="popover-title" id="popover-title"></div>
+                  <div class="popover-meta">
+                    <span class="tag" id="popover-kind"></span>
+                    <span class="muted tabular" id="popover-lines"></span>
+                  </div>
+                </div>
+                <button type="button" class="popover-close" id="popover-close" aria-label="Close details">&times;</button>
+              </div>
+              <div class="popover-body" id="popover-body"></div>
+              <pre class="popover-snippet" id="popover-snippet" hidden></pre>
+              <div class="popover-actions">
+                <button type="button" id="popover-jump" hidden>Jump to source</button>
+                <button type="button" id="popover-copy">Copy note</button>
+              </div>
+            </aside>
           </div>
-          <pre id="source" aria-label="Complete PlantUML source" tabindex="0"></pre>
+          <p class="stage-hint" id="stage-hint" hidden></p>
+        </figure>
+
+        <section class="prompt-band" aria-label="Agent prompt">
+          <div class="prompt-top">
+            <h3>Agent prompt</h3>
+            <label class="prompt-check">
+              <input type="checkbox" id="prompt-include-ref">
+              <span>Include catalog example as reference</span>
+            </label>
+          </div>
+          <textarea id="prompt-area" aria-label="Agent prompt"></textarea>
+          <div class="prompt-actions">
+            <span class="muted">Edit the prompt above or paste it directly into your coding agent.</span>
+            <button type="button" id="copy-prompt" class="primary">Copy prompt</button>
+          </div>
         </section>
+
         <div class="guide">
           <section><h3>When to use it</h3><p id="use"></p></section>
           <section><h3>What to check</h3><p id="limits"></p></section>
         </div>
-        <details class="fold">
-          <summary>Walk through the source</summary>
-          <table>
-            <thead><tr><th scope="col">Lines</th><th scope="col">What they do</th></tr></thead>
-            <tbody id="notes"></tbody>
-          </table>
+
+        <details class="tech-disclosure" id="tech-disclosure">
+          <summary>Source, CLI &amp; technical reference</summary>
+          <div class="tech-body">
+            <div class="row between">
+              <h3>Complete PlantUML source</h3>
+              <div class="row">
+                <a id="download" class="action">Download .puml</a>
+                <a id="png" class="action">Download PNG</a>
+                <a id="svg-download" class="action">Download SVG</a>
+                <button type="button" id="markdown">Copy Markdown</button>
+                <button type="button" id="copy">Copy source</button>
+              </div>
+            </div>
+            <pre id="source" aria-label="Complete PlantUML source" tabindex="0"></pre>
+
+            <div>
+              <h3>Local CLI check</h3>
+              <div class="cli-box"><code id="cli-command"></code></div>
+            </div>
+
+            <details class="fold" id="walkthrough">
+              <summary>Walk through the source</summary>
+              <table>
+                <thead><tr><th scope="col">Lines</th><th scope="col">What they do</th></tr></thead>
+                <tbody id="notes"></tbody>
+              </table>
+            </details>
+
+            <details id="minimal" class="fold">
+              <summary>Minimal starter</summary>
+              <pre id="starter" aria-label="Minimal PlantUML source" tabindex="0"></pre>
+              <button type="button" id="copy-starter">Copy starter</button>
+            </details>
+          </div>
         </details>
-        <details id="minimal" class="fold">
-          <summary>Minimal starter</summary>
-          <pre id="starter" aria-label="Minimal PlantUML source" tabindex="0"></pre>
-          <button id="copy-starter">Copy starter</button>
-        </details>
+
         <div class="row" id="related"><h3>Related examples</h3></div>
       </article>
     </div>
   </main>
+
   <dialog id="viewer" aria-labelledby="viewer-name">
     <form class="row between" method="dialog">
       <h3 id="viewer-name"></h3>
@@ -230,28 +950,29 @@
     </form>
     <figure tabindex="0"><img id="large" alt=""></figure>
   </dialog>
+
   <dialog id="instructions" aria-labelledby="embed-title">
     <form class="row between" method="dialog">
       <h3 id="embed-title">Embed a PlantUML diagram</h3>
       <button>Close</button>
     </form>
-    <p><b>Copy Markdown</b> wraps the complete source in a <code>plantuml</code> code fence.
-      Use it if your documentation host accepts complete PlantUML files inside Markdown.</p>
-    <p><b>Copy source</b> gives you the raw diagram. Keep its opening and closing directives
-      unless the host supplies them. For a shorter starting point, expand <b>Minimal starter</b>.</p>
+    <p><b>Copy prompt</b> gives your coding agent a structured instruction referencing the <code>locus-draw-puml</code> skill.
+      Enable <b>Include catalog example as reference</b> to append the diagram source as a concrete template.</p>
+    <p>Expand <b>Source, CLI &amp; technical reference</b> to use <b>Copy Markdown</b> (wraps the source in a <code>plantuml</code> fence),
+      <b>Copy source</b>, <b>Minimal starter</b>, or download <code>.puml</code>, <code>.png</code>, and <code>.svg</code> files.</p>
     <p>To check a downloaded file locally, run <code id="command"></code> in its folder.
-      The examples were tested with PlantUML 1.2026.6 and Graphviz. DOT diagrams require
-      Graphviz, and chart support depends on your renderer version.</p>
-    <p>If the host only displays code, save the PNG beside your document, add descriptive
-      alternative text and link the editable source.</p>
+      The examples were tested with PlantUML 1.2026.6 and Graphviz.</p>
   </dialog>
+
   <dialog id="manual" aria-labelledby="copy-title">
     <h3 id="copy-title">Copy selected text</h3>
     <p>The browser blocked clipboard access. Use your usual copy shortcut.</p>
     <textarea readonly rows="10" id="manual-text" aria-label="Text to copy"></textarea>
     <form method="dialog"><button>Close</button></form>
   </dialog>
+
   <p id="notice" role="status"></p>
+
   <script id="data" type="application/json">
 /* EXAMPLES */
   </script>
@@ -267,14 +988,24 @@
     const directive = byId("directive");
     const filters = byId("filters");
     const source = byId("source");
-    const image = byId("image");
+    const stageShell = byId("stage-shell");
+    const stageCanvas = byId("stage-canvas");
+    const stageHint = byId("stage-hint");
+    const popover = byId("popover");
+    const promptArea = byId("prompt-area");
+    const promptIncludeRef = byId("prompt-include-ref");
+    const techDisclosure = byId("tech-disclosure");
     const links = new Map();
     let active;
     let noticeTimer;
+    let zoomLevel = 1;
+    let activeHit = null;
+    let activeTrigger = null;
+    let hitRegistry = new Map();
 
     function element(tag, text) {
       const node = document.createElement(tag);
-      node.textContent = text;
+      if (text !== undefined) node.textContent = text;
       return node;
     }
 
@@ -284,10 +1015,54 @@
       return link;
     }
 
+    // Install hero host switching and collapse toggle
+    const INSTALL_COMMANDS = {
+      codex: "npx @locus-forge/locus-draw-puml codex",
+      claude: "npx @locus-forge/locus-draw-puml claude",
+      npm: "npm install @locus-forge/locus-draw-puml",
+    };
+    let activeInstallHost = "codex";
+    document.querySelectorAll("[data-install-host]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        activeInstallHost = btn.dataset.installHost || "codex";
+        byId("install-cmd").textContent = INSTALL_COMMANDS[activeInstallHost];
+        document.querySelectorAll("[data-install-host]").forEach((other) => {
+          other.setAttribute("aria-pressed", String(other === btn));
+        });
+      });
+    });
+    byId("copy-install").addEventListener("click", () => {
+      copy(INSTALL_COMMANDS[activeInstallHost], "Install command copied");
+    });
+    byId("toggle-install").addEventListener("click", () => {
+      const hero = byId("install-hero");
+      hero.hidden = !hero.hidden;
+      const toggle = byId("toggle-install");
+      toggle.textContent = hero.hidden ? "Show install" : "Hide install";
+      toggle.setAttribute("aria-expanded", String(!hero.hidden));
+    });
+
+    // Light/dark theme toggle
+    const darkMedia = matchMedia("(prefers-color-scheme: dark)");
+    function syncThemeButton() {
+      const explicit = document.documentElement.dataset.theme;
+      const isDark = explicit ? explicit === "dark" : darkMedia.matches;
+      byId("toggle-theme").textContent = isDark ? "Light mode" : "Dark mode";
+    }
+    syncThemeButton();
+    byId("toggle-theme").addEventListener("click", () => {
+      const explicit = document.documentElement.dataset.theme;
+      const isDark = explicit ? explicit === "dark" : darkMedia.matches;
+      document.documentElement.dataset.theme = isDark ? "light" : "dark";
+      syncThemeButton();
+    });
+
+    // Build persistent sidebar grouped by family (using div.nav-group to avoid h1->h3 heading skips)
     const families = new Map();
     for (const example of examples) {
       if (!families.has(example.family)) {
-        const heading = element("h3", example.family);
+        const heading = element("div", example.family);
+        heading.className = "nav-group";
         families.set(example.family, heading);
         nav.append(heading);
         family.add(new Option(example.family, example.family));
@@ -299,7 +1074,8 @@
     for (const value of new Set(examples.map((entry) => entry.directive))) {
       directive.add(new Option(value, value));
     }
-    byId("count").textContent = examples.length + " PlantUML examples in " + families.size + " families";
+    byId("count").textContent = examples.length + " PlantUML diagrams · " + families.size + " families";
+
     let compact;
     function syncDirectory() {
       const stack = getComputedStyle(directory).position === "static";
@@ -309,15 +1085,326 @@
     syncDirectory();
     new ResizeObserver(syncDirectory).observe(document.body);
 
+    function buildAgentPrompt(example, includeRef) {
+      const lines = [
+        `Use the locus-draw-puml skill to create a native PlantUML "${example.name}" diagram (${example.directive}) for <describe your system or topic>.`,
+        `Goal: ${example.question}`,
+        `Guidance: ${example.use}`,
+        `Quality checks: ${example.limits}`,
+        "Keep the PlantUML source portable with standard directives and clear labels; if notes are needed, pair with a companion .notes.mjs file for interactive HTML.",
+      ];
+      if (includeRef) {
+        lines.push("", "Reference example from the Locus Draw PUML catalog:", "```plantuml", example.source.trimEnd(), "```");
+      }
+      return lines.join("\n");
+    }
+
+    function syncPromptArea() {
+      if (!active) return;
+      promptArea.value = buildAgentPrompt(active, promptIncludeRef.checked);
+    }
+    promptIncludeRef.addEventListener("change", syncPromptArea);
+
     function showLines(range) {
-      const [first, last = first] = range.split("–").map(Number);
+      if (!techDisclosure.open) techDisclosure.open = true;
+      const [first, last = first] = range.split(/[–-]/).map(Number);
       for (const line of source.children) {
         const number = Number(line.dataset.number);
         line.classList.toggle("highlight", number >= first && number <= last);
       }
       source.focus({ preventScroll: true });
-      source.children[first - 1].scrollIntoView({ block: "center", inline: "start" });
+      const targetLine = source.children[first - 1];
+      if (targetLine) targetLine.scrollIntoView({ block: "center", inline: "start" });
     }
+
+    function parseLineRange(range) {
+      const [first, last = first] = String(range).split(/[–-]/).map(Number);
+      return [first, last];
+    }
+
+    function matchSourceAnnotation(example, { qualifiedName, title, sourceLineAttr }) {
+      const srcLines = example.source.trimEnd().split("\n");
+      let matchedLine = 0;
+
+      const candidateLine = Number(sourceLineAttr);
+      if (Number.isInteger(candidateLine) && candidateLine >= 1 && candidateLine <= srcLines.length) {
+        const rawLine = srcLines[candidateLine - 1];
+        const qNorm = (qualifiedName || "").toLowerCase();
+        const tWord = (title || "").toLowerCase().split(/\s+/).find((w) => w.length >= 3);
+        if ((qNorm && rawLine.toLowerCase().includes(qNorm)) || (tWord && rawLine.toLowerCase().includes(tWord))) {
+          matchedLine = candidateLine;
+        }
+      }
+
+      if (!matchedLine && qualifiedName) {
+        const escaped = qualifiedName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        const idRe = new RegExp(`\\b${escaped}\\b`, "i");
+        const idx = srcLines.findIndex((line) => idRe.test(line));
+        if (idx >= 0) matchedLine = idx + 1;
+      }
+
+      if (!matchedLine && title) {
+        const cleanTitle = title.replace(/^«[^»]+»\s*/, "").trim();
+        const lowerTitle = cleanTitle.toLowerCase();
+        let idx = srcLines.findIndex((line) => lowerTitle.length >= 3 && line.toLowerCase().includes(lowerTitle));
+        if (idx < 0) {
+          const words = lowerTitle.split(/[^a-z0-9]+/).filter((w) => w.length >= 4);
+          if (words.length) {
+            idx = srcLines.findIndex((line) => words.every((w) => line.toLowerCase().includes(w)));
+          }
+        }
+        if (idx >= 0) matchedLine = idx + 1;
+      }
+
+      if (!matchedLine) return { range: "", note: "", snippet: "" };
+
+      const matchedNote = example.notes.find(([range]) => {
+        const [first, last] = parseLineRange(range);
+        return matchedLine >= first && matchedLine <= last;
+      });
+      const range = matchedNote ? matchedNote[0] : String(matchedLine);
+      const note = matchedNote ? matchedNote[1].replace(/`([^`]+)`/g, "$1") : "";
+      const [first, last] = parseLineRange(range);
+      const snippet = srcLines.slice(Math.max(0, first - 1), Math.min(srcLines.length, last)).join("\n").trim();
+      return { range, note, snippet };
+    }
+
+    function extractTextLines(node) {
+      const rows = [];
+      for (const t of node.querySelectorAll("text")) {
+        const txt = (t.textContent || "").replace(/\s+/g, " ").trim();
+        if (!txt) continue;
+        const y = Number.parseFloat(t.getAttribute("y") || "NaN");
+        const x = Number.parseFloat(t.getAttribute("x") || "0");
+        const prev = rows.length ? rows[rows.length - 1] : null;
+        if (prev && Number.isFinite(y) && Number.isFinite(prev.y) && Math.abs(y - prev.y) <= 2) {
+          prev.parts.push({ x, txt });
+        } else {
+          rows.push({ y, parts: [{ x, txt }] });
+        }
+      }
+      return rows.map((row) =>
+        row.parts.sort((a, b) => a.x - b.x).map((p) => p.txt).join(" ").replace(/\s+/g, " ").trim(),
+      ).filter(Boolean);
+    }
+
+    function kindForGroup(g) {
+      const cls = g.getAttribute("class") || "";
+      if (/\bparticipant\b/.test(cls)) return "Participant";
+      if (/\bmessage\b/.test(cls)) return "Message";
+      if (/\bcluster\b/.test(cls)) return "Boundary";
+      if (/\blink\b/.test(cls)) return "Relation";
+      if (/\bedge\b/.test(cls)) return "Edge";
+      if (/\bnode\b/.test(cls)) return "Node";
+      if (/\bentity\b/.test(cls)) return "Entity";
+      return "Element";
+    }
+
+    function closePopover(returnFocus) {
+      if (popover.hidden) return;
+      popover.hidden = true;
+      for (const el of stageCanvas.querySelectorAll("[data-puml-hit].puml-active")) {
+        el.classList.remove("puml-active");
+      }
+      const prev = activeTrigger;
+      activeHit = null;
+      activeTrigger = null;
+      if (returnFocus && prev && typeof prev.focus === "function") prev.focus();
+    }
+
+    function positionPopover(triggerEl) {
+      if (popover.hidden || !triggerEl) return;
+      const sr = stageShell.getBoundingClientRect();
+      const tr = triggerEl.getBoundingClientRect();
+      const pw = popover.offsetWidth || 320;
+      const ph = popover.offsetHeight || 160;
+      const shellW = stageShell.clientWidth || sr.width || pw;
+      const shellH = stageShell.clientHeight || sr.height || ph;
+      const maxL = Math.max(8, shellW - pw - 8);
+      const maxT = shellH > 0 ? Math.max(8, shellH - ph - 8) : 8;
+      let left;
+      let top;
+      // Prefer side placement when horizontal space is available so vertical stacks remain unobstructed.
+      if (tr.right - sr.left + 12 + pw <= shellW - 8) {
+        left = tr.right - sr.left + 12;
+        top = tr.top - sr.top;
+      } else if (tr.left - sr.left - 12 - pw >= 8) {
+        left = tr.left - sr.left - 12 - pw;
+        top = tr.top - sr.top;
+      } else {
+        left = tr.left - sr.left + tr.width / 2 - pw / 2;
+        top = tr.bottom - sr.top + 10;
+        if (shellH > 0 && top + ph > shellH - 8 && tr.top - sr.top - ph - 10 >= 8) {
+          top = tr.top - sr.top - ph - 10;
+        }
+      }
+      popover.style.left = Math.round(Math.max(8, Math.min(left, maxL))) + "px";
+      popover.style.top = Math.round(Math.max(8, Math.min(top, maxT))) + "px";
+    }
+
+    function openPopover(hitId, triggerEl) {
+      const info = hitRegistry.get(hitId);
+      if (!info) return;
+      for (const el of stageCanvas.querySelectorAll("[data-puml-hit].puml-active")) {
+        el.classList.remove("puml-active");
+      }
+      if (triggerEl) triggerEl.classList.add("puml-active");
+      activeHit = info;
+      activeTrigger = triggerEl;
+      byId("popover-title").textContent = info.title;
+      byId("popover-kind").textContent = info.kind;
+      byId("popover-lines").textContent = info.range ? "Lines " + info.range : "";
+      byId("popover-body").textContent = info.description;
+      const snippetEl = byId("popover-snippet");
+      if (info.snippet) {
+        snippetEl.textContent = info.snippet;
+        snippetEl.hidden = false;
+      } else {
+        snippetEl.textContent = "";
+        snippetEl.hidden = true;
+      }
+      const jumpBtn = byId("popover-jump");
+      jumpBtn.hidden = !info.range;
+      popover.hidden = false;
+      positionPopover(triggerEl);
+    }
+
+    function wireInteractiveSvg(example) {
+      hitRegistry = new Map();
+      closePopover(false);
+      stageCanvas.innerHTML = example.svg;
+      const svg = stageCanvas.querySelector("svg");
+      if (!svg) return;
+      svg.setAttribute("role", "img");
+      svg.setAttribute("aria-label", example.name + ". " + example.question);
+
+      const candidates = [];
+      const semantic = svg.querySelectorAll("g.entity, g.cluster, g.participant-head, g.message, g.link, g.node, g.edge");
+      for (const g of semantic) {
+        if (g.closest("g.legend") || g.closest("g.title")) continue;
+        const texts = extractTextLines(g);
+        const qName = g.getAttribute("data-qualified-name")
+          || g.querySelector(":scope > title")?.textContent?.trim()
+          || "";
+        const stereotype = texts.find((line) => /^«[^»]+»$/.test(line) || /^\[[^\]]+\]$/.test(line)) || "";
+        const nonStereo = texts.filter((line) => line !== stereotype);
+        const title = nonStereo[0] || qName || texts[0];
+        if (!title) continue;
+        const kind = stereotype ? stereotype.replace(/^[«[]|[»\]]$/g, "") : kindForGroup(g);
+        const detailLines = nonStereo.slice(1);
+        const matched = matchSourceAnnotation(example, {
+          qualifiedName: qName,
+          title,
+          sourceLineAttr: g.getAttribute("data-source-line"),
+        });
+        const parts = [];
+        if (detailLines.length) {
+          const detailText = detailLines.join(" — ");
+          parts.push(/[.!?]$/.test(detailText) ? detailText : detailText + ".");
+        }
+        if (matched.note) parts.push(matched.note);
+        if (!parts.length) parts.push(`${kind} in "${example.name}". ${example.use}`);
+        candidates.push({
+          node: g,
+          title,
+          kind,
+          description: parts.join(" "),
+          range: matched.range,
+          snippet: matched.snippet,
+        });
+      }
+
+      // Fallback for non-entity PlantUML diagrams (activity, gantt, mindmap, salt, chart): bind visible text labels inside boxes/rows.
+      if (!candidates.length) {
+        const seenLabels = new Set();
+        for (const textEl of svg.querySelectorAll("text")) {
+          if (textEl.closest("g.title") || textEl.closest("g.legend")) continue;
+          const label = (textEl.textContent || "").replace(/\s+/g, " ").trim();
+          if (label.length < 2 || seenLabels.has(label) || /^[\d.%+-]+$/.test(label)) continue;
+          seenLabels.add(label);
+          const matched = matchSourceAnnotation(example, { qualifiedName: "", title: label, sourceLineAttr: "" });
+          candidates.push({
+            node: textEl,
+            title: label,
+            kind: "Label",
+            description: matched.note || `Element in "${example.name}". ${example.use}`,
+            range: matched.range,
+            snippet: matched.snippet,
+          });
+          if (candidates.length >= 24) break;
+        }
+      }
+
+      let idx = 0;
+      for (const item of candidates) {
+        const id = "hit-" + (++idx);
+        hitRegistry.set(id, item);
+        item.node.setAttribute("data-puml-hit", id);
+        item.node.setAttribute("tabindex", "0");
+        item.node.setAttribute("role", "button");
+        item.node.setAttribute("aria-label", `${item.title} (${item.kind})`);
+        item.node.addEventListener("click", (event) => {
+          event.stopPropagation();
+          openPopover(id, item.node);
+        });
+        item.node.addEventListener("keydown", (event) => {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            openPopover(id, item.node);
+          }
+        });
+      }
+
+      if (candidates.length > 0) {
+        stageHint.textContent = `Interactive 1:1 PlantUML diagram (${candidates.length} annotated element${candidates.length === 1 ? "" : "s"}) — click any element to inspect its note; click outside or press Esc to close.`;
+        stageHint.hidden = false;
+      } else {
+        stageHint.textContent = "";
+        stageHint.hidden = true;
+      }
+    }
+
+    function applyZoom(next) {
+      zoomLevel = Math.max(0.5, Math.min(2.25, Math.round(next * 100) / 100));
+      stageCanvas.style.transform = zoomLevel === 1 ? "" : `scale(${zoomLevel})`;
+      byId("zoom-reset").textContent = Math.round(zoomLevel * 100) + "%";
+      closePopover(false);
+    }
+    byId("zoom-in").addEventListener("click", () => applyZoom(zoomLevel + 0.25));
+    byId("zoom-out").addEventListener("click", () => applyZoom(zoomLevel - 0.25));
+    byId("zoom-reset").addEventListener("click", () => applyZoom(1));
+
+    // Popover controls and click-outside / Escape dismissal
+    byId("popover-close").addEventListener("click", () => closePopover(true));
+    byId("popover-jump").addEventListener("click", () => {
+      if (activeHit && activeHit.range) {
+        const range = activeHit.range;
+        closePopover(false);
+        showLines(range);
+      }
+    });
+    byId("popover-copy").addEventListener("click", () => {
+      if (!activeHit) return;
+      const text = activeHit.title + " (" + activeHit.kind + "): " + activeHit.description
+        + (activeHit.range ? " [Lines " + activeHit.range + "]" : "");
+      copy(text, "Element note copied");
+    });
+    document.addEventListener("pointerdown", (event) => {
+      if (popover.hidden) return;
+      const target = event.target;
+      if (popover.contains(target)) return;
+      if (target && typeof target.closest === "function" && target.closest("[data-puml-hit]")) return;
+      closePopover(false);
+    });
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && !popover.hidden && !document.querySelector("dialog[open]")) {
+        event.preventDefault();
+        closePopover(true);
+      }
+    });
+    window.addEventListener("resize", () => {
+      if (!popover.hidden && activeTrigger) positionPopover(activeTrigger);
+    });
 
     function display(example) {
       if (active) links.get(active.slug).removeAttribute("aria-current");
@@ -325,18 +1412,24 @@
       byId("empty").hidden = Boolean(example);
       byId("example").hidden = !example;
       if (!example) return;
-      const { slug, name, question, preview } = example;
+      const { slug, name, question, preview, svg } = example;
       links.get(slug).setAttribute("aria-current", "true");
       document.title = name + " · Locus Draw PUML";
       byId("name").textContent = name;
       byId("question").textContent = question;
       byId("tag").textContent = example.directive;
-      image.src = preview;
-      image.alt = name + ". " + question;
+      byId("stage-title").textContent = name + " · Interactive diagram";
+      applyZoom(1);
+      wireInteractiveSvg(example);
+      syncPromptArea();
+
       byId("png").href = preview;
       byId("png").download = slug + ".png";
       byId("download").href = "data:text/plain;charset=utf-8," + encodeURIComponent(example.source);
       byId("download").download = slug + ".puml";
+      byId("svg-download").href = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+      byId("svg-download").download = slug + ".svg";
+      byId("cli-command").textContent = "plantuml -charset UTF-8 -tpng " + slug + ".puml";
       byId("use").textContent = example.use;
       byId("limits").textContent = example.limits;
       byId("starter").textContent = example.starter;
@@ -353,6 +1446,7 @@
       for (const [range, message] of example.notes) {
         const row = notes.insertRow();
         const mark = element("button", range);
+        mark.type = "button";
         mark.setAttribute("aria-label", "Show source lines " + range);
         mark.addEventListener("click", () => showLines(range));
         row.insertCell().append(mark);
@@ -361,8 +1455,10 @@
           explanation.append(index % 2 ? element("code", text) : text);
         });
       }
-      byId("related").replaceChildren(element("h3", "Related examples"),
-        ...example.related.map((key) => exampleLink(bySlug.get(key))));
+      byId("related").replaceChildren(
+        element("h3", "Related examples"),
+        ...example.related.map((key) => exampleLink(bySlug.get(key))),
+      );
     }
 
     const searchTerms = new Map(examples.map((example) => [
@@ -373,7 +1469,7 @@
 
     function filter(preferred) {
       const text = query.value.toLowerCase().trim();
-      const words = text.split(/\s+/);
+      const words = text ? text.split(/\s+/) : [];
       const matches = examples.filter((example) =>
         (!family.value || example.family === family.value) &&
         (!directive.value || example.directive === directive.value) &&
@@ -408,7 +1504,6 @@
     function applyFilters(preferred) {
       filter(preferred);
       if (active && location.hash !== "#" + active.slug) {
-        // An embedded offline viewer may prohibit URL changes.
         try {
           history.replaceState(null, "", "#" + active.slug);
         } catch (error) {
@@ -416,6 +1511,7 @@
         }
       }
     }
+
     filters.addEventListener("input", () => applyFilters());
     filters.addEventListener("submit", (event) => {
       event.preventDefault();
@@ -426,19 +1522,29 @@
       clearFilters();
       applyFilters(active?.slug);
     });
+    byId("empty-reset").addEventListener("click", () => {
+      clearFilters();
+      applyFilters();
+    });
     window.addEventListener("hashchange", () => openExample(location.hash.slice(1)));
     document.addEventListener("click", (event) => {
       const link = event.target.closest("a[href^='#']");
       if (link && link.hash === location.hash) openExample(link.hash.slice(1));
     });
     document.addEventListener("keydown", (event) => {
-      if (event.key === "/" && !event.ctrlKey && !event.metaKey && !event.altKey
-        && !document.querySelector("dialog[open]") && document.activeElement !== query) {
+      const tag = document.activeElement?.tagName;
+      if (
+        event.key === "/" && !event.ctrlKey && !event.metaKey && !event.altKey &&
+        !document.querySelector("dialog[open]") &&
+        tag !== "INPUT" && tag !== "TEXTAREA" && tag !== "SELECT"
+      ) {
         event.preventDefault();
         query.select();
       }
     });
+
     filter(location.hash.slice(1));
+
     async function copy(text, message) {
       const notice = byId("notice");
       clearTimeout(noticeTimer);
@@ -455,16 +1561,17 @@
       noticeTimer = setTimeout(() => { notice.textContent = ""; }, 2500);
     }
 
+    byId("copy-prompt").addEventListener("click", () => copy(promptArea.value, "Agent prompt copied"));
     byId("copy").addEventListener("click", () => copy(active.source, "PlantUML source copied"));
     byId("markdown").addEventListener("click", () => {
       copy("```plantuml\n" + active.source.trimEnd() + "\n```\n", "Markdown block copied");
     });
     byId("copy-starter").addEventListener("click", () => copy(active.starter, "Starter copied"));
     byId("zoom").addEventListener("click", () => {
+      if (!active) return;
       const large = byId("large");
-      large.src = image.src;
-      large.alt = image.alt;
-      large.width = Math.round(image.naturalWidth * 1.5);
+      large.src = active.preview;
+      large.alt = active.name + ". " + active.question;
       byId("viewer-name").textContent = active.name;
       byId("viewer").showModal();
     });
