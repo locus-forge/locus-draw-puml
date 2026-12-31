@@ -1,4 +1,5 @@
 @startuml
+title UML classes · Order Pricing component
 skinparam classAttributeIconSize 0
 skinparam nodesep 110
 skinparam ranksep 85
@@ -24,10 +25,18 @@ class Catalog
 class Product
 class TaxService
 
-Order <|-- ExpressOrder
-Billable <|.. Order
-Order "1\n" *-right- "1..*" LineItem
-LineItem "0..*" -right-> "1\n" Product
-Catalog o-up- Product
-Order .left.> TaxService
+Order <|-- ExpressOrder : extends
+Billable <|.. Order : implements
+Order "1\n" *-right- "1..*" LineItem : owns
+LineItem "0..*" -right-> "1\n" Product : references
+Catalog o-up- Product : lists
+Order .left.> TaxService : requests tax
+
+legend
+Box = class unless marked interface  ·  + public  ·  - private  ·  # protected
+Triangle points to parent (solid) or interface (dashed).
+Filled diamond = owner  ·  Hollow diamond = collection
+Solid arrow = reference  ·  Dashed arrow = dependency
+Numbers count instances at that end. An asterisk means many.
+endlegend
 @enduml

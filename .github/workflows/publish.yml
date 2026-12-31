@@ -2,16 +2,6 @@ name: Publish to npm
 on:
   release:
     types: [published]
-  pull_request:
-    paths:
-      - .github/workflows/publish.yml
-      - package*.json
-      - scripts/install-skill.mjs
-      - scripts/npm-version.mjs
-      - tests/npm-version.test.mjs
-      - tests/package.test.mjs
-      - skills/**
-      - docs/catalog/index.html
   workflow_dispatch:
     inputs:
       version:
@@ -44,7 +34,6 @@ jobs:
           package-manager-cache: false
       - name: Check the source and select the npm version
         id: target
-        if: github.event_name != 'pull_request'
         env:
           VERSION: ${{ inputs.version }}
         run: |

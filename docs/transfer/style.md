@@ -2,10 +2,10 @@
 title: "Style a transferred diagram"
 type: guide
 status: active
-updated: "2026-12-27T22:11:13Z"
-source_commit: "39664c9f7da6"
-update_event: "created"
-context: "changes=L files=13"
+updated: "2026-12-30T21:22:04Z"
+source_commit: "f54e8d4d4e93"
+update_event: "user_request"
+context: "changes=XL files=49"
 description: "Choose a native style or apply a handwritten font when transferring."
 ---
 
@@ -43,9 +43,15 @@ include **after** the C4 library so its role definitions are available.
 @startuml
 !include <C4/C4_Context>
 !include draw-style.iuml
-Person(visitor, "Visitor")
-System(portal, "Permit Portal")
-Rel(visitor, portal, "Submits details")
+title C4 system context · Permit Portal
+HIDE_PERSON_SPRITE()
+Person(visitor, "Visitor", "Applies for a permit")
+System(portal, "Permit Portal", "Issues visitor permits")
+Rel(visitor, portal, "Submits visitor details")
+legend
+Cards identify people and systems by type.
+The arrow points to the system receiving the request.
+endlegend
 @enduml
 ```
 
@@ -70,7 +76,7 @@ and check the original profile-relative path for `STYLE_MISSING`.
 
 Start with the appropriate library. Use [context](../../skills/locus-draw-puml/references/types/c4-context.md)
 for people and surrounding systems, [containers](../../skills/locus-draw-puml/references/types/c4-container.md)
-for deployable units and stores, and [components](../../skills/locus-draw-puml/references/types/c4-component.md)
+for applications and data stores, and [components](../../skills/locus-draw-puml/references/types/c4-component.md)
 for the parts within one container.
 
 The bundled style uses black relationship text with slate arrows. To

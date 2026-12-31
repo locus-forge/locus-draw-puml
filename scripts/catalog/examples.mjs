@@ -10,6 +10,7 @@ const read = (path) => readFileSync(path, "utf8").replaceAll("\r\n", "\n");
 // category keys distinct from the slugs used in source paths and deep links.
 const categoryKeys = new Map([
   ["c4-context", "architecture"], ["c4-container", "architecture"], ["c4-component", "architecture"],
+  ["c4-code", "architecture"], ["c4-dynamic", "architecture"],
   ["linear-process", "process"], ["staged-process", "process"],
   ["branching-process", "flowchart"], ["state-machine", "state"],
   ["entity-relationship", "er"], ["task-tree", "tree"],
