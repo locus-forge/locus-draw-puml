@@ -1,0 +1,11 @@
+@startuml
+node "Web Tier" as web_tier {
+  component "Storefront UI" as ui
+}
+node "API Tier" as api_tier {
+  component "Orders API" as api
+  database "Orders DB" as db
+}
+ui --> api : HTTPS
+api --> db : SQL
+@enduml

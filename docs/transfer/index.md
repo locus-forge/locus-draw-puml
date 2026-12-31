@@ -86,11 +86,63 @@ and the request line follows the new position.
   or `newpage` line. If preprocessing obscures page boundaries, isolate
   the affected diagram in its own file to resolve `DRAW_RECORD_PAGE`.
 
-## Attach details and sources
+## Export interactive HTML (no Chromium)
 
-The following source adds an explanation and two illustrative citations.
-Save it as `build/transfer-example/annotated.puml`. Replace the example
-citations with real project paths before using the diagram as evidence.
+When readers only need an interactive, zoomable HTML page with clickable notes
+and source citations, use `locus-draw-puml html` instead of transferring to
+Excalidraw. Keep the `.puml` file 100% pure PlantUML and place notes in a
+sidecar `.notes.mjs` or `.notes.json` file:
+
+```sh
+node transfer/dist/bin/locus-draw-puml.js html \
+  --source build/transfer-example/orders.notes.mjs \
+  --out build/transfer-example/orders.html
+```
+
+Or pass a clean `.puml` with optional `--notes` (omitting `--notes` writes a
+zoomable SVG page without clickable notes):
+
+```sh
+node transfer/dist/bin/locus-draw-puml.js html \
+  --source build/transfer-example/orders.puml \
+  --notes build/transfer-example/orders.notes.json \
+  --out build/transfer-example/orders.html \
+  --theme editorial \
+  --layout split-right \
+  --no-js-notes
+```
+
+- `--theme editorial` (default) preserves PlantUML's paper canvas and colors;
+  `--theme t3-adaptive` adapts neutral fills and strokes while freezing dark
+  saturated C4 containers.
+- Clickable notes support Sequence, C4, Component/Deployment, Class, State, and
+  `@startdot` diagrams. Activity diagrams (`ACTIVITY`) cannot bind companion
+  targets (`PUML_ACTIVITY_TARGETS_UNSUPPORTED`).
+
+## Attach details and sources with companion notes
+
+Pass `--notes <file.notes.mjs|file.notes.json>` to `locus-draw-puml build` to
+populate `<stem>.details.json` from a companion file without adding `LM_*`
+comments to the `.puml` source:
+
+```sh
+node transfer/dist/bin/locus-draw-puml.js build \
+  --source build/transfer-example/booking.puml \
+  --notes build/transfer-example/booking.notes.mjs \
+  --out-dir build/transfer-example/booking
+```
+
+Add `--no-js-notes` when only `.json` companion files should be loaded.
+Combining `--notes` (or `html`) with `LM_Details` / `LM_Sources` comments in
+the `.puml` source fails with `TRANSFER_LM_COMMENTS_FORBIDDEN_WITH_NOTES`.
+Open `<stem>.details.json` and check `sceneId` against the saved
+`<stem>.excalidraw` scene (`customData.plantuml.name`).
+
+### Legacy compatibility: inline `LM_Details` and `LM_Sources` comments
+
+Existing `.puml` files that embed `/' LM_Details(<name>) ... '/` and
+`' LM_Sources(<name>, ...)` comments still work with `locus-draw-puml build`
+when `--notes` is omitted, emitting a `TRANSFER_DEPRECATED_LM_COMMENTS` warning.
 
 ```plantuml
 @startuml
@@ -110,24 +162,11 @@ node transfer/dist/bin/locus-draw-puml.js build \
   --out-dir build/transfer-example/annotated
 ```
 
-Open `annotated.details.json`. The entry named `api` should have
-`detailsFormat: "commonmark-v1"` and the two citations in source order.
-Find the matching `sceneId` in `annotated.excalidraw` and check
-`customData.plantuml.name`. The CLI confirms the binding before writing
-the files. An application can then present the explanation separately
-from the picture.
-
 Keep the opening and closing lines in one file and one include section.
-The body retains indentation, blank lines and trailing spaces. Repeated
-blocks join with two newlines. A target allows 16,384 characters and 16
+Repeated blocks join with two newlines. A target allows 16,384 characters and 16
 [portable citations](../legacy/source-schema.md#citations-and-relationship-text).
-Quote values containing commas. Put URLs in the CommonMark text.
-
-Use the same names as for [position adjustments](#move-a-named-shape).
-A displayed label can differ from its alias. Links without a unique
-identity and unnamed activity steps cannot carry these records. Attach
-their context to a named endpoint.
-The [details contract](../../transfer/docs/contract.md#details-and-sources)
+Quote values containing commas. Migrate new diagrams to sidecar `.notes.mjs` or
+`.notes.json` files. The [details contract](../../transfer/docs/contract.md#details-and-sources)
 lists the report fields. The [legacy language](../legacy/plantuml-macros.md#details-blocks)
 has a separate form for details on relations.
 

@@ -1,0 +1,16 @@
+@startuml
+class Order {
+  +id: string
+  +total: number
+  +submit()
+}
+class LineItem {
+  +sku: string
+  +qty: number
+}
+class ExpressOrder {
+  +priority: number
+}
+Order <|-- ExpressOrder
+Order "1" *-- "1..*" LineItem : contains
+@enduml

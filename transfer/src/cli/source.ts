@@ -7,7 +7,7 @@ import { hasErrorCode } from "../errors.js";
 import { resolveBuildStyle } from "./settings.js";
 import { publish } from "../standalone/node/publish.js";
 
-const SOURCE_OPTIONS = ["--source", "--out", "--out-dir", "--chromium", "--timeout", "--mode", "--plantuml", "--style"] as const;
+const SOURCE_OPTIONS = ["--source", "--out", "--out-dir", "--chromium", "--timeout", "--mode", "--plantuml", "--style", "--notes"] as const;
 type SourceFlags = Partial<Record<(typeof SOURCE_OPTIONS)[number], string>>;
 const fail = (code: string, path: string, message: string) =>
   new DrawSourceError([{ code, path, message }]);
@@ -15,16 +15,16 @@ const fail = (code: string, path: string, message: string) =>
 const BUILD_MODES = Object.freeze(["transfer", "legacy"] as const);
 /** The `build` usage that `locus-draw-puml build --help` prints after the source. */
 const BUILD_HELP = [
-  "--out-dir new-directory [--chromium executable] [--timeout milliseconds] [--plantuml executable] [--mode transfer|legacy] [--style default|handwritten] [--svg]",
+  "--out-dir new-directory [--notes file.mjs|file.json] [--no-js-notes] [--chromium executable] [--timeout milliseconds] [--plantuml executable] [--mode transfer|legacy] [--style default|handwritten] [--svg]",
   "  A .puml source is transferred by default: the installed PlantUML (--plantuml, LOCUS_DRAW_PLANTUML or plantuml on PATH)",
   "  draws it, and every page becomes <stem>.excalidraw, <stem>.png and <stem>.grid.json (then <stem>_001.*, ...) plus diagnostics.json.",
   "  --svg also exports <stem>.svg for each transferred page, from the same scene as its PNG.",
+  "  --notes attaches companion notes (.notes.mjs or .notes.json) to populate <stem>.details.json (forbids LM_Details/LM_Sources comments in .puml).",
+  "  --no-js-notes refuses .mjs/.js companion modules when using --notes.",
   "  <stem>.grid.json gives the page's grid (step, origin) and the cell of each named element's center.",
   "  Source lines `'draw: place <name> at (<x>, <y>)` move a named element's center to a cell (steps of 0.5) and",
   "  reroute its links; `'draw: grid step (<x>, <y>)` sets the step instead of measuring it from PlantUML's layout.",
-  "  A block comment `/' LM_Details(<name>)` ... `'/` (CommonMark kept as written) and a line comment",
-  "  `' LM_Sources(<name>, <source>, ...)` give a named element details and sources: a page with them also gets",
-  "  <stem>.details.json, each entry bound to the scene element by its id and name.",
+  "  Legacy comment blocks `/' LM_Details(<name>)` ... `'/` and `' LM_Sources(...)` still work without --notes with a deprecation warning.",
   "  --style handwritten applies Excalifont and keeps authored fills; default keeps the source appearance.",
   "  --mode legacy builds the previous Draw dialect (LM_* declarations, source.map.json, <id>.excalidraw, <id>.png);",
   "  a .json source always uses it. --timeout bounds the PlantUML run and each browser step.",
@@ -80,6 +80,7 @@ export async function sourceMain(args: string[]) {
   const [command, ...rest] = args;
   const flags: SourceFlags = {};
   let svg = false;
+  let noJsNotes = false;
   if (rest.includes("--help")) {
     process.stdout.write(
       `locus-draw-puml ${command} --source diagram.puml ${command === "compile" ? "--out source.map.json" : command === "preview" ? "--out-dir new-preview-directory" : BUILD_HELP}\n`,
@@ -90,6 +91,11 @@ export async function sourceMain(args: string[]) {
     if (rest[index] === "--svg") {
       if (svg) throw fail("CLI_ARGUMENT", "/svg", "Duplicate option --svg.");
       svg = true;
+      continue;
+    }
+    if (rest[index] === "--no-js-notes") {
+      if (noJsNotes) throw fail("CLI_ARGUMENT", "/no-js-notes", "Duplicate option --no-js-notes.");
+      noJsNotes = true;
       continue;
     }
     const key = SOURCE_OPTIONS.find((option) => option === rest[index]);
@@ -116,6 +122,8 @@ export async function sourceMain(args: string[]) {
   const mode = buildMode(command, { ...flags, "--source": flags["--source"] });
   if (svg && mode !== "transfer")
     throw fail("CLI_ARGUMENT", "/svg", "--svg applies only to a transfer build from PlantUML.");
+  if ((flags["--notes"] !== undefined || noJsNotes) && mode !== "transfer")
+    throw fail("CLI_ARGUMENT", "/notes", "--notes and --no-js-notes apply only to a transfer build from PlantUML.");
   const sourcePath = resolve(flags["--source"]);
   const info = await stat(sourcePath);
   if (!info.isFile() || info.size > 4 * 1024 * 1024)
@@ -155,7 +163,13 @@ export async function sourceMain(args: string[]) {
   };
   if (mode === "transfer") {
     const { transferBuild } = await import("../standalone/node/transfer.js");
-    return transferBuild(sourcePath, destination, { ...options, plantumlPath: flags["--plantuml"], svg });
+    return transferBuild(sourcePath, destination, {
+      ...options,
+      plantumlPath: flags["--plantuml"],
+      svg,
+      ...(flags["--notes"] ? { notesPath: resolve(flags["--notes"]) } : {}),
+      allowJsNotes: !noJsNotes,
+    });
   }
   const { legacyBuild } = await import("../standalone/node/build.js");
   return legacyBuild(await readLegacySource(sourcePath), destination, options);

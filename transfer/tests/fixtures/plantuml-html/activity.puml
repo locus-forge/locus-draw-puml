@@ -1,0 +1,10 @@
+@startuml
+start
+:Receive request;
+if (Valid?) then (yes)
+  :Process order;
+else (no)
+  :Return error;
+endif
+stop
+@enduml

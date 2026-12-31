@@ -7,6 +7,8 @@ export interface SvgNode {
   readonly children: readonly SvgNode[];
   /** Direct character data of this element, entity-decoded, in document order. */
   readonly text: string;
+  /** Interleaved character data and child elements in exact document order. */
+  readonly content?: readonly (string | SvgNode)[];
 }
 
 const NAMED_ENTITIES: Readonly<Record<string, string>> = { lt: '<', gt: '>', amp: '&', quot: '"', apos: "'" };
@@ -28,7 +30,7 @@ function decodeEntities(value: string): string {
   });
 }
 
-interface MutableNode { name: string; attributes: Record<string, string>; children: MutableNode[]; text: string }
+interface MutableNode { name: string; attributes: Record<string, string>; children: MutableNode[]; text: string; content: (string | MutableNode)[] }
 
 /**
  * Parse the XML that PlantUML (and Graphviz through `@startdot`) writes for SVG.
@@ -47,8 +49,11 @@ export function parseSvgDocument(source: string): SvgNode {
     const chunk = open < 0 ? text.slice(index) : text.slice(index, open);
     if (chunk.length) {
       const parent = stack.at(-1);
-      if (parent) parent.text += decodeEntities(chunk);
-      else if (chunk.trim()) throw invalid('Character data outside the root element.');
+      if (parent) {
+        const decoded = decodeEntities(chunk);
+        parent.text += decoded;
+        parent.content.push(decoded);
+      } else if (chunk.trim()) throw invalid('Character data outside the root element.');
     }
     if (open < 0) break;
     if (text.startsWith('<!--', open)) {
@@ -60,7 +65,9 @@ export function parseSvgDocument(source: string): SvgNode {
       if (end < 0) throw invalid('Unterminated CDATA section.');
       const parent = stack.at(-1);
       if (!parent) throw invalid('CDATA outside the root element.');
-      parent.text += text.slice(open + 9, end);
+      const data = text.slice(open + 9, end);
+      parent.text += data;
+      parent.content.push(data);
       index = end + 3;
     } else if (text.startsWith('<?', open)) {
       const end = text.indexOf('?>', open + 2);
@@ -82,10 +89,12 @@ export function parseSvgDocument(source: string): SvgNode {
       index = end + 1;
     } else {
       const parsed = readStartTag(text, open);
-      const node: MutableNode = { name: parsed.name, attributes: parsed.attributes, children: [], text: '' };
+      const node: MutableNode = { name: parsed.name, attributes: parsed.attributes, children: [], text: '', content: [] };
       const parent = stack.at(-1);
-      if (parent) parent.children.push(node);
-      else if (root) throw invalid('More than one root element.');
+      if (parent) {
+        parent.children.push(node);
+        parent.content.push(node);
+      } else if (root) throw invalid('More than one root element.');
       else root = node;
       if (!parsed.selfClosing) stack.push(node);
       index = parsed.end;

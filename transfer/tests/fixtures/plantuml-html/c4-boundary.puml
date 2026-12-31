@@ -1,0 +1,12 @@
+@startuml
+!include <C4/C4_Container>
+Person(reader, "Reader", "Browses and borrows books")
+System_Boundary(library_loans, "Library Loans") {
+  Container(reader_web, "Reader Web", "React", "Browser UI", $link="https://example.com/reader-web")
+  Container(loan_api, "Loan API", "Node.js", "Handles loan requests")
+  ContainerDb(loan_db, "Loan DB", "PostgreSQL", "Stores loans")
+}
+Rel(reader, reader_web, "Uses", "HTTPS")
+Rel(reader_web, loan_api, "Requests loan", "HTTPS/JSON")
+Rel(loan_api, loan_db, "Reads and writes", "SQL")
+@enduml

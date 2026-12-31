@@ -1,4 +1,5 @@
 import { DrawSourceError } from "@locus-forge/locus-draw/source";
+import { htmlMain } from "./html.js";
 import { SETUP_HELP, setupMain } from "./setup.js";
 import { settingsMain } from "./settings.js";
 import { sourceMain } from "./source.js";
@@ -6,7 +7,8 @@ import { styleMain } from "./style.js";
 
 const HELP = [
   "Locus Draw PUML",
-  "  locus-draw-puml build --source diagram.puml --out-dir new-directory [--svg] [--mode transfer|legacy]",
+  "  locus-draw-puml html --source diagram.notes.mjs --out diagram.html [--notes file] [--theme editorial|t3-adaptive] [--layout split-right|stacked] [--locale en|ru] [--no-js-notes]",
+  "  locus-draw-puml build --source diagram.puml --out-dir new-directory [--notes file] [--no-js-notes] [--svg] [--mode transfer|legacy]",
   "  locus-draw-puml compile --source legacy.puml --out source.map.json",
   "  locus-draw-puml preview --source legacy.puml --out-dir new-preview-directory",
   "  locus-draw-puml style add --dir source-directory [--project directory]",
@@ -25,6 +27,8 @@ export async function main(args = process.argv.slice(2)): Promise<number> {
       case "--help":
         process.stdout.write(HELP + "\n");
         return 0;
+      case "html":
+        return await htmlMain(args);
       case "compile":
       case "preview":
       case "build":

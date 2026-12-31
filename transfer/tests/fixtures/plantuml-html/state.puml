@@ -1,0 +1,7 @@
+@startuml
+[*] --> Draft
+Draft --> Pending : submit
+Pending --> Confirmed : approve
+Pending --> Rejected : reject
+Confirmed --> [*]
+@enduml
