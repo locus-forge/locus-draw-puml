@@ -6,12 +6,15 @@ For a runnable example, see [Build a scene](../README.md#build-a-scene). The CLI
 
 | Input and purpose | Command | Result |
 | --- | --- | --- |
-| Native PlantUML with optional comment records | `locus-draw-puml build --source diagram.puml --out-dir out/diagram --svg` | One editable scene, PNG, optional SVG and grid report per page. A page with details also gets a details report. |
+| Interactive standalone HTML (no Chromium) | `locus-draw-puml html --source orders.notes.mjs --out orders.html` | Self-contained interactive HTML document with normalized SVG and clickable note drawer. Accepts `.notes.mjs`, `.notes.json`, or a clean `.puml` (with optional `--notes`). |
+| Native PlantUML to Excalidraw (with optional companion notes) | `locus-draw-puml build --source diagram.puml --out-dir out/diagram [--notes diagram.notes.mjs] --svg` | One editable scene, PNG, optional SVG and grid report per page. Pages with companion notes (or legacy comment records) also get a details report. |
 | Legacy C4 and `LM_*` declarations | `locus-draw-puml build --source legacy.puml --mode legacy --out-dir out/legacy` | Source JSON, editable scene and PNG using the legacy card layout. |
 | Validate legacy data | `locus-draw-puml compile --source legacy.puml --out source.map.json` | Schema-v1 JSON in a new file. |
 | Render legacy data in native PlantUML | `locus-draw-puml preview --source legacy.puml --out-dir out/preview` | PlantUML source without details and a local include. Run PlantUML separately to draw it. |
 
-Every command accepts a regular file of at most 4 MiB. A schema-v1 `.json` input selects the legacy path. The legacy text parser also has a 2,000,000-character limit. Choose a fresh destination. For `compile`, the parent directory must already exist.
+Every command accepts a regular file of at most 4 MiB. A schema-v1 `.json` input selects the legacy path in `build`. The legacy text parser also has a 2,000,000-character limit. Choose a fresh destination. For `compile` and `html`, the parent directory must already exist and an existing target file is refused with `OUTPUT_EXISTS`.
+
+The `html` command runs PlantUML directly and never starts Chromium. Pass `--theme editorial|t3-adaptive` (default `editorial`), `--layout split-right|stacked` (default `split-right`), `--locale en|ru`, `--plantuml <exe|jar>`, `--timeout <ms>`, and optional `--no-js-notes` (rejects `.mjs`/`.js` companions with `COMPANION_JS_DISABLED`).
 
 The `build` command launches a local Chromium instance and closes it after export. Pass `--chromium` or set `CHROMIUM_PATH` to select an executable. The `--timeout` value is a positive integer in milliseconds. It defaults to 60000 and has a maximum of 300000. Each render step and browser attempt has its own budget.
 
@@ -49,20 +52,16 @@ A multi-page source must have an unambiguous page for each record. The transfer 
 
 ### Details and sources
 
-Attach details to a named object using a block comment. Use a line comment for source citations. The records leave the image unchanged.
+Prefer declarative sidecar companion files (`.notes.mjs` or `.notes.json`) with `locus-draw-puml html` or `locus-draw-puml build --notes <file>` so the `.puml` source stays pure native PlantUML. Companion files declare `{ id, title, plantuml, objects, messages, relations }`:
 
-```plantuml
-/' LM_Details(loan_api)
-Handles **loan** requests.
-'/
-' LM_Sources(loan_api, docs/adr/0007-loans.md, src/loans/api.ts:12-80)
-```
+- `objects` binds named entities, participants, clusters, classes, states, and Graphviz nodes by exact qualified name or unique dotted suffix (`PUML_AMBIGUOUS_OBJECT_ALIAS` / `PUML_UNBOUND_OBJECT`).
+- `messages` and `relations` bind sequence messages, links, and Graphviz edges by `(from, to)`, optional `label`, optional `within` block path, and optional 1-based `occurrence` (`PUML_AMBIGUOUS_MESSAGE` / `PUML_UNBOUND_MESSAGE`).
+- `materials` attaches relative `.md` files within the companion root (`COMPANION_MATERIAL_OUTSIDE_ROOT` / `COMPANION_MATERIAL_MISSING`); standalone HTML inlines them as CommonMark sections after `details`.
+- `ACTIVITY` diagrams cannot bind companion targets (`PUML_ACTIVITY_TARGETS_UNSUPPORTED`).
+- Passing `--no-js-notes` refuses `.mjs`/`.js` companions (`COMPANION_JS_DISABLED`).
+- Combining `LM_Details` or `LM_Sources` comments inside `.puml` with `html` or `build --notes` is refused with `TRANSFER_LM_COMMENTS_FORBIDDEN_WITH_NOTES`.
 
-Open and close a block on separate lines in one file. Keep it within one diagram and one included section. CommonMark indentation, blank lines and trailing spaces are preserved. Repeated blocks join with two newlines in source order. A single element can have up to 16,384 characters of details and 16 citations.
-
-Use project-relative paths, optionally followed by `:line` or `:start-end`. Double-quote a path containing commas. Addresses use the same names as grid placement. Links without unique names cannot carry details.
-
-Only pages with records get a `<stem>.details.json` file. Before writing it, the CLI confirms that each `sceneId` identifies a live element with the same name in the saved scene.
+In `build`, only pages with details get a `<stem>.details.json` file. Before writing it, the CLI confirms that each `sceneId` identifies a live element with the same name in the saved scene.
 
 | Field | Type | Meaning |
 | --- | --- | --- |
@@ -76,6 +75,19 @@ Only pages with records get a `<stem>.details.json` file. Before writing it, the
 | `elements[].details` | string | Optional joined CommonMark text |
 | `elements[].detailsFormat` | string | `commonmark-v1` whenever details are present |
 | `elements[].sources` | array of strings | Optional citations in source order |
+
+#### Legacy compatibility: inline `LM_Details` and `LM_Sources` comments
+
+For backward compatibility, `locus-draw-puml build` without `--notes` still reads `/' LM_Details(<name>) ... '/` block comments and `' LM_Sources(<name>, <source>, ...)` line comments and emits a `TRANSFER_DEPRECATED_LM_COMMENTS` warning.
+
+```plantuml
+/' LM_Details(loan_api)
+Handles **loan** requests.
+'/
+' LM_Sources(loan_api, docs/adr/0007-loans.md, src/loans/api.ts:12-80)
+```
+
+Open and close a block on separate lines in one file. Keep it within one diagram and one included section. CommonMark indentation, blank lines and trailing spaces are preserved. Repeated blocks join with two newlines in source order. A single element can have up to 16,384 characters of details and 16 citations. Use project-relative paths, optionally followed by `:line` or `:start-end`. Double-quote a path containing commas. Links without unique names cannot carry comment records.
 
 ### Styles
 
@@ -120,5 +132,12 @@ The `preview` command writes `<id>.preview.puml` and `artifacts/locus-map.puml`.
 | `DRAW_RECORD_PAGE` | Isolate the page containing records. |
 | `DRAW_DETAILS_FORM`, `DRAW_DETAILS_INVALID` | Check block boundaries, selected sections, size and citation limits. |
 | `DRAW_DETAILS_UNSUPPORTED`, `DRAW_DETAILS_UNBOUND` | Check that the name identifies one live scene object. |
+| `COMPANION_INVALID`, `COMPANION_JS_DISABLED` | Validate companion plain-data schema or pass a `.json` companion when `--no-js-notes` is enabled. |
+| `COMPANION_MATERIAL_OUTSIDE_ROOT`, `COMPANION_MATERIAL_MISSING` | Keep relative markdown `materials` inside the companion root directory and verify files exist. |
+| `PUML_ACTIVITY_TARGETS_UNSUPPORTED` | `ACTIVITY` diagrams cannot bind companion targets; use Sequence, C4, Component/Deployment, Class, State, or `@startdot`. |
+| `PUML_AMBIGUOUS_OBJECT_ALIAS`, `PUML_UNBOUND_OBJECT` | Use full qualified names from the diagram for companion `objects`. |
+| `PUML_AMBIGUOUS_MESSAGE`, `PUML_UNBOUND_MESSAGE` | Disambiguate companion `messages`/`relations` with `label`, `within`, or 1-based `occurrence`. |
+| `TRANSFER_LM_COMMENTS_FORBIDDEN_WITH_NOTES` | Remove inline `LM_Details`/`LM_Sources` comments from `.puml` when using `html` or `build --notes`. |
+| `TRANSFER_DEPRECATED_LM_COMMENTS` | Warning emitted when `build` reads legacy inline `LM_Details`/`LM_Sources` comments without `--notes`. |
 | `SETTINGS_INVALID`, `SETTINGS_JSON`, `SETTINGS_UNREADABLE` | Inspect the named profile and JSON pointer. |
 | `STYLE_LINK`, `STYLE_EXISTS`, `STYLE_MISSING` | Check the real target directory, existing file and selected source style. |

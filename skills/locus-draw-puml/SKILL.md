@@ -1,6 +1,6 @@
 ---
 name: locus-draw-puml
-description: "Write, edit and check native PlantUML for documentation. Use for an explicit PlantUML request, a .puml file or a PlantUML block, including edits to existing diagrams. A generic C4, UML or sequence request alone does not select this skill."
+description: "Write, edit and check native PlantUML for documentation. Use for an explicit PlantUML request, a .puml file or a PlantUML block, including edits to existing diagrams. A generic C4, UML or sequence request alone does not select this skill. Also use when pairing a clean .puml diagram with a declarative .notes.mjs companion to export interactive HTML."
 ---
 
 # Locus Draw PUML
@@ -32,6 +32,7 @@ meaning of the diagram when moving between formats. This directory works on its 
 3. **Write portable source.** Replace sample facts with verified names, actions, states and data. Keep aliases stable when labels change.
    Follow the document's language. For a new directed view, read down from entry to outcome or left to right when clearer.
    - **Read** When changing a component or rearranging branches → [Authoring for documentation](references/authoring.md) → trace existing routes and proposed changes.
+   - **Read** Only when interactive HTML or clickable notes are requested for a `.puml` diagram → [Interactive HTML & companion notes](references/interactive-html.md) → keep the `.puml` 100% clean (zero `LM_*` tags) and author a sidecar `.notes.mjs`.
    - **Gate** Keep private inputs local. Preserve existing extensions for their own importer. Never require Map tags, an external renderer service or a converter for native diagrams.
    - **Result** UTF-8 source with matching opening and closing directives, including specialized forms such as `@startdot` and `@startgantt`.
    - **Next** Go to 4 with the exact source to deliver.

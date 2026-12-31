@@ -14,6 +14,10 @@
       "types": "./dist/plantuml-transfer/index.d.ts",
       "default": "./dist/plantuml-transfer/index.js"
     },
+    "./bindings": {
+      "types": "./dist/plantuml-transfer/companion.d.ts",
+      "default": "./dist/plantuml-transfer/companion.js"
+    },
     "./source": {
       "types": "./dist/source/index.d.ts",
       "default": "./dist/source/index.js"
@@ -38,7 +42,7 @@
     "prepack": "npm run build"
   },
   "dependencies": {
-    "@locus-forge/locus-draw": "0.9.11",
+    "@locus-forge/locus-draw": "^0.11.1",
     "playwright-core": "1.52.0"
   },
   "devDependencies": {
