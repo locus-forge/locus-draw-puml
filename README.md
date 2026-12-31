@@ -65,9 +65,9 @@ Use Node.js 22.12 or later. Run the command for each agent you use.
 
 ```sh
 # Codex
-npx @locus-forge/locus-draw-puml@0.2.0 codex
+npx @locus-forge/locus-draw-puml@0.3.0 codex
 # Claude Code
-npx @locus-forge/locus-draw-puml@0.2.0 claude
+npx @locus-forge/locus-draw-puml@0.3.0 claude
 ```
 
 The installer copies the instructions, sources and previews into
