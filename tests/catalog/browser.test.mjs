@@ -747,6 +747,94 @@ test("the single-file catalog works without the checkout or network", async (t) 
   await page.locator("#manual[open]").waitFor();
   assert.equal(await page.locator("#manual-text").inputValue(), "New draft after returning to the same example");
   await page.keyboard.press("Escape");
+
+  // Editing the prompt or toggling its reference while Copy prompt is pending discards stale UI completions,
+  // while leaving Copy source, Copy install, and Copy note unaffected.
+  const promptCopyScope = await page.evaluate(async () => {
+    const byId = (id) => document.getElementById(id);
+    const pa = byId("prompt-area");
+    const cb = byId("prompt-include-ref");
+    const setPrompt = (val) => { pa.value = val; pa.dispatchEvent(new Event("input")); };
+    const setRef = (checked) => {
+      if (cb.checked !== checked) {
+        cb.checked = checked;
+        cb.dispatchEvent(new Event("change"));
+      }
+    };
+    const settle = async (req, outcome) => {
+      if (outcome === "reject") req.rej(new Error("Blocked"));
+      else req.res();
+      await Promise.resolve();
+      await Promise.resolve();
+      const manual = byId("manual");
+      const field = byId("manual-text");
+      const state = {
+        manual: manual.open ? field.value : null,
+        fullSelected: manual.open && field.selectionStart === 0 && field.selectionEnd === field.value.length,
+        notice: byId("notice").textContent,
+      };
+      if (manual.open) manual.close();
+      return state;
+    };
+    const runPromptCase = async (change, outcome) => {
+      window.__clipQueue = [];
+      setRef(false);
+      setPrompt("Draft v1");
+      if (change === "removeRef") setRef(true);
+      byId("copy-prompt").click();
+      const req = window.__clipQueue.shift();
+      if (change === "edit") setPrompt("Draft v2");
+      if (change === "removeRef") setRef(false);
+      if (change === "addRef") setRef(true);
+      const stale = await settle(req, outcome);
+      byId("copy-prompt").click();
+      const fresh = await settle(window.__clipQueue.shift(), "reject");
+      return { stale, fresh, current: pa.value };
+    };
+    const runOtherDuringPromptEdit = async (trigger) => {
+      window.__clipQueue = [];
+      setRef(false);
+      setPrompt("Before edit");
+      trigger();
+      const req = window.__clipQueue.shift();
+      setPrompt("Edited while other copy is pending");
+      return settle(req, "reject");
+    };
+    const tech = byId("tech-disclosure");
+    const wasTechOpen = tech.open;
+    tech.open = true;
+    const out = {
+      editReject: await runPromptCase("edit", "reject"),
+      editResolve: await runPromptCase("edit", "resolve"),
+      removeRefReject: await runPromptCase("removeRef", "reject"),
+      removeRefResolve: await runPromptCase("removeRef", "resolve"),
+      addRefReject: await runPromptCase("addRef", "reject"),
+      addRefResolve: await runPromptCase("addRef", "resolve"),
+      unchangedResolve: await runPromptCase("none", "resolve"),
+      sourceDuringEdit: await runOtherDuringPromptEdit(() => byId("copy").click()),
+      installDuringEdit: await runOtherDuringPromptEdit(() => byId("copy-install").click()),
+      noteDuringEdit: await runOtherDuringPromptEdit(() => {
+        document.querySelector("#stage-canvas [data-puml-hit]").dispatchEvent(new MouseEvent("click", { bubbles: true }));
+        byId("popover-copy").click();
+      }),
+    };
+    if (!byId("popover").hidden) byId("popover-close").click();
+    tech.open = wasTechOpen;
+    return out;
+  });
+  for (const key of ["editReject", "editResolve", "removeRefReject", "removeRefResolve", "addRefReject", "addRefResolve"]) {
+    assert.equal(promptCopyScope[key].stale.manual, null, `${key}: stale manual must not open`);
+    assert.equal(promptCopyScope[key].stale.notice, "", `${key}: stale notice must stay empty`);
+    assert.equal(promptCopyScope[key].fresh.manual, promptCopyScope[key].current, `${key}: fresh reject must show current draft`);
+    assert.equal(promptCopyScope[key].fresh.fullSelected, true, `${key}: fresh reject must select full text`);
+  }
+  assert.equal(promptCopyScope.unchangedResolve.stale.notice, "Agent prompt copied");
+  assert(promptCopyScope.sourceDuringEdit.manual?.includes("@start"), "Copy source must remain unaffected by prompt edits");
+  assert.equal(promptCopyScope.sourceDuringEdit.fullSelected, true);
+  assert(promptCopyScope.installDuringEdit.manual?.includes("locus-draw-puml"), "Copy install must remain unaffected by prompt edits");
+  assert.equal(promptCopyScope.installDuringEdit.fullSelected, true);
+  assert(promptCopyScope.noteDuringEdit.manual && promptCopyScope.noteDuringEdit.fullSelected, "Copy note must remain unaffected by prompt edits");
+
   await page.locator("#help").click();
   assert((await page.locator("#command").textContent()).endsWith("treemap.puml"));
   await page.keyboard.press("Escape");
