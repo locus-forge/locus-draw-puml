@@ -2130,6 +2130,7 @@
       const lost = !(focused instanceof Element)
         || focused === document.body
         || focused === document.documentElement
+        || manual.contains(focused)
         || Boolean(focused.disabled)
         || Boolean(focused.closest("[hidden]"))
         || Boolean(focused.closest("details:not([open]) > :not(summary)"));
