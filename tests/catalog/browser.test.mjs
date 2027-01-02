@@ -1945,6 +1945,111 @@ test("the single-file catalog works without the checkout or network", async (t) 
     await edgeArea.fill("Instructions\n\n" + refBlock);
     assert.equal(await edgeToggle.isChecked(), false);
     assert.equal(await edgeArea.inputValue(), "Instructions\n\n" + refBlock);
+
+    // Native keyboard Undo/Redo after deleting the catalog-added block restores tracking only on genuine historyUndo,
+    // keeps inner edits/newlines/Copy prompt/uncheck/re-check duplicate-free, and never adopts manually re-inserted
+    // identical text or user-authored similar blocks.
+    const undoKey = process.platform === "darwin" ? "Meta+z" : "Control+z";
+    const redoKey = process.platform === "darwin" ? "Meta+Shift+z" : "Control+Shift+z";
+
+    for (const includeLead of [false, true]) {
+      await edgeArea.fill("Author intro");
+      if (!await edgeToggle.isChecked()) await edgeToggle.check();
+      const baseWithRef = await edgeArea.inputValue();
+      const editedWithRef = baseWithRef.replace("class Order {", "class Order {\n  +undoId: UUID");
+      assert.notEqual(editedWithRef, baseWithRef);
+      await edgeArea.fill(editedWithRef);
+      assert.equal(await edgeToggle.isChecked(), true);
+
+      await edgePage.evaluate(({ hdr, cutLead }) => {
+        const ta = document.getElementById("prompt-area");
+        const start = ta.value.indexOf(hdr);
+        ta.focus();
+        ta.setSelectionRange(cutLead ? Math.max(0, start - 2) : start, ta.value.length);
+      }, { hdr: refHdr, cutLead: includeLead });
+      await edgePage.keyboard.press("Backspace");
+      const deletedVal = await edgeArea.inputValue();
+      assert.equal(await edgeToggle.isChecked(), false);
+      assert.equal(deletedVal.split(refHdr).length - 1, 0);
+
+      // Undo #1 -> restores exact text (with inner edit) AND tracking checkbox.
+      await edgePage.keyboard.press(undoKey);
+      assert.equal(await edgeArea.inputValue(), editedWithRef);
+      assert.equal(await edgeToggle.isChecked(), true, `Undo #1 (includeLead=${includeLead}) must restore checked state`);
+
+      // Redo -> re-deletes block and unchecks.
+      await edgePage.keyboard.press(redoKey);
+      assert.equal(await edgeArea.inputValue(), deletedVal);
+      assert.equal(await edgeToggle.isChecked(), false);
+
+      // Undo #2 -> restores exact text AND tracking checkbox again.
+      await edgePage.keyboard.press(undoKey);
+      assert.equal(await edgeArea.inputValue(), editedWithRef);
+      assert.equal(await edgeToggle.isChecked(), true, `Undo #2 (includeLead=${includeLead}) must restore checked state`);
+
+      // Copy prompt copies the exact single restored block; uncheck & re-check produce no duplicate and keep inner edit.
+      await edgePage.locator("#copy-prompt").click();
+      assert.equal(await edgePage.evaluate(() => window.copied), editedWithRef);
+      await edgeToggle.uncheck();
+      assert.equal(await edgeArea.inputValue(), "Author intro");
+      await edgeToggle.check();
+      assert.equal(await edgeArea.inputValue(), editedWithRef);
+      assert.equal((await edgeArea.inputValue()).split(refHdr).length - 1, 1);
+    }
+
+    // Manually re-inserting the EXACT same deleted text (not via Undo) must NOT adopt it as the catalog block.
+    await edgeArea.fill("Author intro");
+    if (!await edgeToggle.isChecked()) await edgeToggle.check();
+    const exactCatalogBlock = (await edgeArea.inputValue()).slice((await edgeArea.inputValue()).indexOf(refHdr));
+    await edgePage.evaluate((hdr) => {
+      const ta = document.getElementById("prompt-area");
+      const start = ta.value.indexOf(hdr);
+      ta.focus();
+      ta.setSelectionRange(start, ta.value.length);
+    }, refHdr);
+    await edgePage.keyboard.press("Backspace");
+    assert.equal(await edgeToggle.isChecked(), false);
+    await edgePage.keyboard.insertText(exactCatalogBlock);
+    assert.equal(await edgeToggle.isChecked(), false, "Manual re-insertion of identical text must stay unchecked");
+
+    // User-authored third-party block deleted and undone must stay unchecked (never adopted).
+    const userThirdPartyBlock = `${refHdr}@startuml\nclass UserCustom {\n  +id: UUID\n}\n@enduml\n\`\`\``;
+    await edgeArea.fill("Author intro\n\n");
+    await edgePage.evaluate(() => {
+      const ta = document.getElementById("prompt-area");
+      ta.focus();
+      ta.setSelectionRange(ta.value.length, ta.value.length);
+    });
+    await edgePage.keyboard.insertText(userThirdPartyBlock);
+    assert.equal(await edgeToggle.isChecked(), false);
+    await edgePage.evaluate((hdr) => {
+      const ta = document.getElementById("prompt-area");
+      ta.focus();
+      ta.setSelectionRange(ta.value.indexOf(hdr), ta.value.length);
+    }, refHdr);
+    await edgePage.keyboard.press("Backspace");
+    await edgePage.keyboard.press(undoKey);
+    assert((await edgeArea.inputValue()).includes("class UserCustom"));
+    assert.equal(await edgeToggle.isChecked(), false, "Undoing deletion of user-authored block must stay unchecked");
+
+    // Intervening non-undo edit or diagram switch clears single-slot undoRef (no unbounded second history / leak).
+    await edgeArea.fill("Author intro");
+    await edgeToggle.check();
+    await edgePage.evaluate((hdr) => {
+      const ta = document.getElementById("prompt-area");
+      ta.focus();
+      ta.setSelectionRange(ta.value.indexOf(hdr), ta.value.length);
+    }, refHdr);
+    await edgePage.keyboard.press("Backspace");
+    await edgePage.keyboard.type(" extra");
+    await edgePage.keyboard.press(undoKey); // undo " extra"
+    await edgePage.keyboard.press(undoKey); // restore deleted ref text after intervening edit
+    assert.equal(await edgeToggle.isChecked(), false);
+    await edgePage.locator('#links a[href="#c4-context"]').click();
+    await edgePage.waitForFunction(() => document.getElementById("name").textContent === "C4 context", null, { timeout: 2_000 });
+    await edgePage.locator('#links a[href="#uml-class"]').click();
+    await edgePage.waitForFunction(() => document.getElementById("name").textContent === "UML class", null, { timeout: 2_000 });
+    assert.equal(await edgeToggle.isChecked(), false);
   } finally {
     await refEdgeCtx.close();
   }
