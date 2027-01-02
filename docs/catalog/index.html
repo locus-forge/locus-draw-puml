@@ -3569,6 +3569,7 @@
     const techDisclosure = byId("tech-disclosure");
     const viewer = byId("viewer");
     const instructions = byId("instructions");
+    const manual = byId("manual");
     const links = new Map();
     let active;
     let noticeTimer;
@@ -4491,7 +4492,7 @@
       copy(text, "Element note copied", { visit: exampleVisit, popoverSeq });
     });
     document.addEventListener("pointerdown", (event) => {
-      if (popover.hidden) return;
+      if (popover.hidden || document.querySelector("dialog[open]")) return;
       const target = event.target;
       if (popover.contains(target)) return;
       if (target && typeof target.closest === "function" && target.closest("[data-puml-hit]")) return;
@@ -4683,7 +4684,6 @@
         await navigator.clipboard.writeText(text);
       } catch {
         if (!isCopyContextCurrent(token, scope)) return;
-        const manual = byId("manual");
         const field = byId("manual-text");
         field.value = text;
         if (!manual.open) manual.showModal();
@@ -4694,6 +4694,22 @@
       notice.textContent = message;
       noticeTimer = setTimeout(() => { notice.textContent = ""; }, 2500);
     }
+
+    manual.addEventListener("close", () => {
+      const focused = document.activeElement;
+      const lost = !(focused instanceof Element)
+        || focused === document.body
+        || focused === document.documentElement
+        || Boolean(focused.disabled)
+        || Boolean(focused.closest("[hidden]"))
+        || Boolean(focused.closest("details:not([open]) > :not(summary)"));
+      if (!lost) return;
+      const fallback = active ? byId("name") : byId("empty-reset");
+      if (fallback) {
+        fallback.focus({ preventScroll: true });
+        fallback.scrollIntoView({ block: "nearest" });
+      }
+    });
 
     byId("copy-prompt").addEventListener("click", () => {
       const text = promptArea.value;
