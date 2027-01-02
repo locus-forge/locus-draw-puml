@@ -560,6 +560,126 @@ test("the single-file catalog works without the checkout or network", async (t) 
     field.value.slice(field.selectionStart, field.selectionEnd));
   assert.equal(selected, await page.locator("#prompt-area").inputValue());
   await page.keyboard.press("Escape");
+
+  // Keyboard Copy note fallback (matched + unmatched) & controlled-Promise race safety
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.locator("#directory[open]").waitFor();
+  await page.locator("#reset-filters").click();
+  await nav.locator('a[href="#uml-class"]').click();
+  await page.waitForFunction(() => location.hash === "#uml-class");
+  const orderHitFallback = page.locator('#stage-canvas [data-puml-hit][data-qualified-name="Order"]').first();
+  const orderFallbackId = await orderHitFallback.getAttribute("data-puml-hit");
+  await orderHitFallback.focus();
+  await page.keyboard.press("Enter");
+  await popover.waitFor({ state: "visible" });
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Enter");
+  await page.locator("#manual[open]").waitFor();
+  const orderManualSelected = await page.locator("#manual-text").evaluate((field) =>
+    field.value.slice(field.selectionStart, field.selectionEnd));
+  assert(orderManualSelected.includes("Order (Entity):") && orderManualSelected.includes("[Lines 9–12]"));
+  await page.keyboard.press("Escape");
+  assert.equal(await page.evaluate(() => !document.getElementById("manual").open && document.activeElement?.id === "popover-copy"), true);
+  await page.keyboard.press("Escape");
+  assert.equal(await page.evaluate((id) => document.getElementById("popover").hidden && document.activeElement?.getAttribute?.("data-puml-hit") === id, orderFallbackId), true);
+
+  await nav.locator('a[href="#swimlane"]').click();
+  await page.waitForFunction(() => location.hash === "#swimlane");
+  const empHitFallback = page.locator('#stage-canvas text[data-puml-hit]:has-text("Employee")').first();
+  await empHitFallback.focus();
+  await page.keyboard.press("Enter");
+  await popover.waitFor({ state: "visible" });
+  await page.keyboard.press("Enter");
+  await page.locator("#manual[open]").waitFor();
+  const empManualSelected = await page.locator("#manual-text").evaluate((field) =>
+    field.value.slice(field.selectionStart, field.selectionEnd));
+  assert(empManualSelected.startsWith("Employee (Label):") && !/\[Lines\s/.test(empManualSelected));
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
+
+  // Stale async clipboard rejection/resolution after newer copy or card switch must not pop #manual or overwrite #notice
+  await nav.locator('a[href="#uml-class"]').click();
+  await page.waitForFunction(() => location.hash === "#uml-class");
+  await page.evaluate(() => {
+    window.__clipQueue = [];
+    navigator.clipboard.writeText = () => new Promise((res, rej) => { window.__clipQueue.push({ res, rej }); });
+  });
+  await orderHitFallback.focus();
+  await page.keyboard.press("Enter");
+  await popover.waitFor({ state: "visible" });
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Escape");
+  const expressHitFallback = page.locator('#stage-canvas [data-puml-hit][data-qualified-name="ExpressOrder"]').first();
+  await expressHitFallback.focus();
+  await page.keyboard.press("Enter");
+  await popover.waitFor({ state: "visible" });
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Enter");
+  const lateRejectState = await page.evaluate(async () => {
+    window.__clipQueue[1].res();
+    await Promise.resolve(); await Promise.resolve();
+    window.__clipQueue[0].rej(new Error("Late reject A"));
+    await Promise.resolve(); await Promise.resolve();
+    return { manualOpen: document.getElementById("manual").open, notice: document.getElementById("notice").textContent };
+  });
+  assert.equal(lateRejectState.manualOpen, false);
+  assert.equal(lateRejectState.notice, "Element note copied");
+  await page.keyboard.press("Escape");
+
+  // Late resolve A after Copy prompt B must not overwrite B notice, and late reject after card switch must stay silent
+  await page.evaluate(() => { window.__clipQueue = []; });
+  await orderHitFallback.focus();
+  await page.keyboard.press("Enter");
+  await popover.waitFor({ state: "visible" });
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Escape");
+  await page.locator("#copy-prompt").click();
+  const lateResolveNotice = await page.evaluate(async () => {
+    window.__clipQueue[1].res();
+    await Promise.resolve(); await Promise.resolve();
+    window.__clipQueue[0].res();
+    await Promise.resolve(); await Promise.resolve();
+    return document.getElementById("notice").textContent;
+  });
+  assert.equal(lateResolveNotice, "Agent prompt copied");
+
+  await page.evaluate(() => { window.__clipQueue = []; });
+  await orderHitFallback.focus();
+  await page.keyboard.press("Enter");
+  await popover.waitFor({ state: "visible" });
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Enter");
+  await nav.locator('a[href="#treemap"]').click();
+  await page.waitForFunction(() => location.hash === "#treemap");
+  const cardSwitchManualOpen = await page.evaluate(async () => {
+    window.__clipQueue[0].rej(new Error("Late reject after card switch"));
+    await Promise.resolve(); await Promise.resolve();
+    return document.getElementById("manual").open;
+  });
+  assert.equal(cardSwitchManualOpen, false);
+  // Returning to a previously opened example reuses its object but starts a new visit.
+  await page.evaluate(() => { window.__clipQueue = []; });
+  await page.locator("#copy-prompt").click();
+  await nav.locator('a[href="#uml-class"]').click();
+  await page.waitForFunction(() => location.hash === "#uml-class");
+  await nav.locator('a[href="#treemap"]').click();
+  await page.waitForFunction(() => location.hash === "#treemap");
+  await page.locator("#prompt-area").fill("New draft after returning to the same example");
+  const stalePromptDialog = await page.evaluate(async () => {
+    window.__clipQueue[0].rej(new Error("Previous visit"));
+    await Promise.resolve();
+    return document.getElementById("manual").open;
+  });
+  assert.equal(stalePromptDialog, false, "do not offer stale text after returning to the same example");
+
+  // A fresh rejection on the current visit must still allow manual copying.
+  await page.locator("#copy-prompt").click();
+  await page.evaluate(() => window.__clipQueue[1].rej(new Error("Current visit")));
+  await page.locator("#manual[open]").waitFor();
+  assert.equal(await page.locator("#manual-text").inputValue(), "New draft after returning to the same example");
+  await page.keyboard.press("Escape");
   await page.locator("#help").click();
   assert((await page.locator("#command").textContent()).endsWith("treemap.puml"));
   await page.keyboard.press("Escape");
