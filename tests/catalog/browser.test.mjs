@@ -1540,5 +1540,144 @@ test("the single-file catalog works without the checkout or network", async (t) 
     }
   }
 
+  // Switching to stacked mode (narrow resize or 200% CSS zoom) while keyboard focus is inside #links
+  // must keep #directory open and keep the focused link visibly inside both #links and the viewport
+  // before any subsequent Tab/Enter, while preserving auto-collapse outside #links, initial narrow state,
+  // manual toggle, neighbor Tab/Shift+Tab, Enter auto-collapse, and unsaved drafts.
+  const resizeDraft = "Distinctive UML draft kept across resize and 200% zoom";
+  const inspectFocusedLinkVisibility = (targetPage) => targetPage.evaluate(() => {
+    const el = document.activeElement;
+    const navEl = document.getElementById("links");
+    const r = el?.getBoundingClientRect?.();
+    const nr = navEl.getBoundingClientRect();
+    const vw = window.visualViewport ? window.visualViewport.width : window.innerWidth;
+    const vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+    const clipLeft = Math.max(0, nr.left);
+    const clipTop = Math.max(0, nr.top);
+    const clipRight = Math.min(vw, nr.right);
+    const clipBottom = Math.min(vh, nr.bottom);
+    const interLeft = r ? Math.max(r.left, clipLeft) : 0;
+    const interTop = r ? Math.max(r.top, clipTop) : 0;
+    const interRight = r ? Math.min(r.right, clipRight) : 0;
+    const interBottom = r ? Math.min(r.bottom, clipBottom) : 0;
+    const visW = Math.max(0, interRight - interLeft);
+    const visH = Math.max(0, interBottom - interTop);
+    const fullyVisible = Boolean(
+      r && r.width > 0 && r.height > 0
+      && r.top >= clipTop - 2 && r.bottom <= clipBottom + 2
+      && r.left >= clipLeft - 2 && r.right <= clipRight + 2
+    );
+    const hitEl = visW > 0 && visH > 0 ? document.elementFromPoint(interLeft + visW / 2, interTop + visH / 2) : null;
+    return {
+      directoryOpen: document.getElementById("directory").open,
+      href: el?.getAttribute?.("href") || "",
+      focusVisible: Boolean(el instanceof Element && el.matches(":focus-visible")),
+      fullyVisible,
+      hitMatches: Boolean(hitEl && el && (hitEl === el || el.contains(hitEl))),
+      hash: location.hash,
+    };
+  });
+
+  for (const mode of [
+    {
+      startVp: { width: 1280, height: 900 },
+      shrink: (p) => p.setViewportSize({ width: 390, height: 844 }),
+    },
+    {
+      startVp: { width: 960, height: 720 },
+      shrink: (p) => p.addStyleTag({ content: "html { zoom: 200%; }" }),
+    },
+  ]) {
+    const resizeCtx = await browser.newContext({ offline: true, viewport: mode.startVp });
+    try {
+      const resizePage = await resizeCtx.newPage();
+      resizePage.setDefaultTimeout(4_000);
+      resizePage.on("pageerror", (error) => errors.push(error.message));
+      resizePage.on("request", (request) => {
+        if (/^(file|https?):/.test(request.url()) && !request.url().startsWith(url)) errors.push(request.url());
+      });
+      await resizePage.goto(`${url}#uml-class`);
+      await resizePage.waitForFunction(() => document.getElementById("name").textContent === "UML class", null, { timeout: 2_000 });
+      await resizePage.locator("#prompt-area").fill(resizeDraft);
+
+      // Reach middle link #kanban via genuine keyboard Tab from its preceding neighbor.
+      await resizePage.locator('#links a[href="#staged-process"]').focus();
+      await resizePage.keyboard.press("Tab");
+      assert.equal(await resizePage.evaluate(() => document.activeElement?.getAttribute?.("href")), "#kanban");
+
+      await mode.shrink(resizePage);
+      await resizePage.waitForFunction(
+        () => getComputedStyle(document.getElementById("directory")).position === "static",
+        null,
+        { timeout: 2_000 },
+      );
+      await resizePage.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+
+      // Before any subsequent Tab/Enter/.focus(), #kanban must be visibly inside both #links and viewport and hit-testable.
+      assert.deepEqual(await inspectFocusedLinkVisibility(resizePage), {
+        directoryOpen: true,
+        href: "#kanban",
+        focusVisible: true,
+        fullyVisible: true,
+        hitMatches: true,
+        hash: "#uml-class",
+      });
+
+      // Neighbor Tab/Shift+Tab stay in place inside #links, then Enter opens #kanban and collapses #directory.
+      await resizePage.keyboard.press("Tab");
+      assert.equal(await resizePage.evaluate(() => document.activeElement?.getAttribute?.("href")), "#journey");
+      await resizePage.keyboard.press("Shift+Tab");
+      assert.equal(await resizePage.evaluate(() => document.activeElement?.getAttribute?.("href")), "#kanban");
+      await resizePage.keyboard.press("Shift+Tab");
+      assert.equal(await resizePage.evaluate(() => document.activeElement?.getAttribute?.("href")), "#staged-process");
+      await resizePage.keyboard.press("Tab");
+      await resizePage.keyboard.press("Enter");
+      await resizePage.waitForFunction(() => location.hash === "#kanban", null, { timeout: 2_000 });
+      assert.deepEqual(await resizePage.evaluate(() => ({
+        heading: document.getElementById("name").textContent,
+        directoryOpen: document.getElementById("directory").open,
+        activeId: document.activeElement?.id || "",
+        curHref: document.querySelector('#links a[aria-current="true"]')?.getAttribute("href") || "",
+      })), { heading: "Kanban board", directoryOpen: false, activeId: "name", curHref: "#kanban" });
+
+      await resizePage.goBack({ timeout: 2_000 });
+      await resizePage.waitForFunction(() => document.getElementById("name").textContent === "UML class", null, { timeout: 2_000 });
+      assert.equal(await resizePage.locator("#prompt-area").inputValue(), resizeDraft);
+    } finally {
+      await resizeCtx.close();
+    }
+  }
+
+  // Controls: initially narrow starts collapsed; focus outside #links (#query) auto-collapses on resize;
+  // manual <summary> toggle works; same-mode desktop resize does not scroll the page.
+  const narrowInitCtx = await browser.newContext({ offline: true, viewport: { width: 390, height: 844 } });
+  try {
+    const narrowInitPage = await narrowInitCtx.newPage();
+    narrowInitPage.setDefaultTimeout(4_000);
+    await narrowInitPage.goto(`${url}#uml-class`);
+    assert.equal(await narrowInitPage.evaluate(() => document.getElementById("directory").open), false);
+  } finally {
+    await narrowInitCtx.close();
+  }
+  const ctrlCtx = await browser.newContext({ offline: true, viewport: { width: 1280, height: 900 } });
+  try {
+    const ctrlPage = await ctrlCtx.newPage();
+    ctrlPage.setDefaultTimeout(4_000);
+    await ctrlPage.goto(`${url}#uml-class`);
+    await ctrlPage.evaluate(() => window.scrollTo(0, 300));
+    await ctrlPage.setViewportSize({ width: 1120, height: 900 });
+    await ctrlPage.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+    assert.equal(await ctrlPage.evaluate(() => Math.round(window.scrollY)), 300);
+    await ctrlPage.locator("#query").focus();
+    await ctrlPage.setViewportSize({ width: 390, height: 844 });
+    await ctrlPage.waitForFunction(() => !document.getElementById("directory").open, null, { timeout: 2_000 });
+    await ctrlPage.locator("#directory > summary").click();
+    assert.equal(await ctrlPage.evaluate(() => document.getElementById("directory").open), true);
+    await ctrlPage.locator("#directory > summary").click();
+    assert.equal(await ctrlPage.evaluate(() => document.getElementById("directory").open), false);
+  } finally {
+    await ctrlCtx.close();
+  }
+
   assert.deepEqual(errors, []);
 });

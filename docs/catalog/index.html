@@ -3657,8 +3657,15 @@
     let compact;
     function syncDirectory() {
       const stack = getComputedStyle(directory).position === "static";
-      if (stack !== compact) directory.open = !stack;
-      compact = stack;
+      if (stack !== compact) {
+        const focusedLink = stack && nav.contains(document.activeElement) ? document.activeElement : null;
+        if (focusedLink) {
+          focusedLink.scrollIntoView({ block: "nearest", inline: "nearest" });
+        } else {
+          directory.open = !stack;
+        }
+        compact = stack;
+      }
     }
     syncDirectory();
     new ResizeObserver(syncDirectory).observe(document.body);
