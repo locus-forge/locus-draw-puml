@@ -4176,8 +4176,11 @@
       return "Element";
     }
 
+    let popoverSeq = 0;
+
     function closePopover(returnFocus) {
       if (popover.hidden) return;
+      popoverSeq += 1;
       popover.hidden = true;
       for (const el of stageCanvas.querySelectorAll("[data-puml-hit].puml-active")) {
         el.classList.remove("puml-active");
@@ -4225,6 +4228,7 @@
         el.classList.remove("puml-active");
       }
       if (triggerEl) triggerEl.classList.add("puml-active");
+      popoverSeq += 1;
       activeHit = info;
       activeTrigger = triggerEl;
       byId("popover-title").textContent = info.title;
@@ -4424,7 +4428,7 @@
       if (!activeHit) return;
       const text = activeHit.title + " (" + activeHit.kind + "): " + activeHit.description
         + (activeHit.range ? " [Lines " + activeHit.range + "]" : "");
-      copy(text, "Element note copied");
+      copy(text, "Element note copied", { visit: exampleVisit, popoverSeq });
     });
     document.addEventListener("pointerdown", (event) => {
       if (popover.hidden) return;
@@ -4443,7 +4447,11 @@
       if (!popover.hidden && activeTrigger) positionPopover(activeTrigger);
     });
 
+    let exampleVisit = 0;
+
     function display(example) {
+      // The gallery reuses the same example object when a reader returns.
+      if (active !== example) exampleVisit += 1;
       if (active) links.get(active.slug).removeAttribute("aria-current");
       active = example;
       byId("empty").hidden = Boolean(example);
@@ -4582,28 +4590,42 @@
 
     filter(location.hash.slice(1));
 
-    async function copy(text, message) {
+    let copySeq = 0;
+
+    function isCopyContextCurrent(token, scope) {
+      if (token !== copySeq) return false;
+      if (scope.visit !== undefined && scope.visit !== exampleVisit) return false;
+      if (scope.popoverSeq && (popover.hidden || popoverSeq !== scope.popoverSeq)) return false;
+      return true;
+    }
+
+    async function copy(text, message, scope = {}) {
+      const token = ++copySeq;
       const notice = byId("notice");
       clearTimeout(noticeTimer);
       notice.textContent = "";
       try {
         await navigator.clipboard.writeText(text);
       } catch {
-        byId("manual-text").value = text;
-        byId("manual").showModal();
-        byId("manual-text").select();
+        if (!isCopyContextCurrent(token, scope)) return;
+        const manual = byId("manual");
+        const field = byId("manual-text");
+        field.value = text;
+        if (!manual.open) manual.showModal();
+        field.select();
         return;
       }
+      if (!isCopyContextCurrent(token, scope)) return;
       notice.textContent = message;
       noticeTimer = setTimeout(() => { notice.textContent = ""; }, 2500);
     }
 
-    byId("copy-prompt").addEventListener("click", () => copy(promptArea.value, "Agent prompt copied"));
-    byId("copy").addEventListener("click", () => copy(active.source, "PlantUML source copied"));
+    byId("copy-prompt").addEventListener("click", () => copy(promptArea.value, "Agent prompt copied", { visit: exampleVisit }));
+    byId("copy").addEventListener("click", () => copy(active.source, "PlantUML source copied", { visit: exampleVisit }));
     byId("markdown").addEventListener("click", () => {
-      copy("```plantuml\n" + active.source.trimEnd() + "\n```\n", "Markdown block copied");
+      copy("```plantuml\n" + active.source.trimEnd() + "\n```\n", "Markdown block copied", { visit: exampleVisit });
     });
-    byId("copy-starter").addEventListener("click", () => copy(active.starter, "Starter copied"));
+    byId("copy-starter").addEventListener("click", () => copy(active.starter, "Starter copied", { visit: exampleVisit }));
     byId("zoom").addEventListener("click", () => {
       if (!active) return;
       const large = byId("large");
