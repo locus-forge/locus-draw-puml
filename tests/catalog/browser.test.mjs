@@ -923,5 +923,100 @@ test("the single-file catalog works without the checkout or network", async (t) 
   assert((await page.locator("#command").textContent()).endsWith("treemap.puml"));
   await page.keyboard.press("Escape");
   await noOverflow();
+
+  // Percent-encoded hash deep-links decode once on initial load, hashchange, hiding filter, and history back/forward.
+  const deepPage = await browser.newPage({ offline: true });
+  t.after(() => deepPage.close());
+  deepPage.setDefaultTimeout(5_000);
+  deepPage.on("pageerror", (error) => errors.push(error.message));
+  deepPage.on("request", (request) => {
+    if (/^(file|https?):/.test(request.url()) && !request.url().startsWith(url)) errors.push(request.url());
+  });
+  await deepPage.addInitScript(() => {
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText: async (value) => { window.copied = value; } },
+    });
+  });
+  const umlExpected = text(examples.find((entry) => entry.slug === "uml-class").sourcePath);
+  const seqExpected = text(examples.find((entry) => entry.slug === "sequence").sourcePath);
+  const readActive = async () => deepPage.evaluate(() => {
+    window.copied = null;
+    document.getElementById("tech-disclosure").open = true;
+    document.getElementById("copy").click();
+    return {
+      hash: location.hash,
+      name: document.getElementById("name").textContent,
+      activeHref: document.querySelector('#links a[aria-current="true"]')?.getAttribute("href") ?? null,
+      source: document.getElementById("source").textContent,
+      query: document.getElementById("query").value,
+    };
+  });
+
+  // Initial open with percent-encoded hyphen (#uml%2Dclass) selects UML class and copies its exact source.
+  await deepPage.goto(`${url}#uml%2Dclass`);
+  const encodedOpen = await readActive();
+  assert.equal(encodedOpen.hash, "#uml%2Dclass");
+  assert.equal(encodedOpen.name, "UML class");
+  assert.equal(encodedOpen.activeHref, "#uml-class");
+  assert.equal(encodedOpen.source, umlExpected);
+  assert.equal(await deepPage.evaluate(() => window.copied), umlExpected);
+
+  // Initial open with percent-encoded first character (#%75ml-class) also selects UML class.
+  await deepPage.goto("about:blank");
+  await deepPage.goto(`${url}#%75ml-class`);
+  const encodedFirst = await readActive();
+  assert.equal(encodedFirst.hash, "#%75ml-class");
+  assert.equal(encodedFirst.name, "UML class");
+  assert.equal(encodedFirst.activeHref, "#uml-class");
+  assert.equal(encodedFirst.source, umlExpected);
+
+  // Save a prompt draft on UML class, filter to hide UML class, then open #uml%2Dclass via hashchange.
+  await deepPage.locator("#prompt-area").fill("Encoded hash draft for UML class");
+  await deepPage.locator("#query").fill("sequence");
+  assert.equal(await deepPage.locator("#name").textContent(), "Sequence");
+  await deepPage.evaluate(() => { location.hash = "#uml%2Dclass"; });
+  await deepPage.waitForFunction(() => document.getElementById("name").textContent === "UML class");
+  const afterFilter = await readActive();
+  assert.equal(afterFilter.hash, "#uml%2Dclass");
+  assert.equal(afterFilter.query, "");
+  assert.equal(afterFilter.activeHref, "#uml-class");
+  assert.equal(afterFilter.source, umlExpected);
+  assert.equal(await deepPage.evaluate(() => window.copied), umlExpected);
+  assert.equal(await deepPage.locator("#prompt-area").inputValue(), "Encoded hash draft for UML class");
+
+  // History back and forward across percent-encoded and literal hashes restore the right diagram and draft.
+  await deepPage.locator('#links a[href="#sequence"]').click();
+  await deepPage.waitForFunction(() => location.hash === "#sequence");
+  assert.equal(await deepPage.locator("#name").textContent(), "Sequence");
+  await deepPage.goBack();
+  await deepPage.waitForFunction(() => location.hash === "#uml%2Dclass");
+  const afterBack = await readActive();
+  assert.equal(afterBack.name, "UML class");
+  assert.equal(afterBack.activeHref, "#uml-class");
+  assert.equal(afterBack.source, umlExpected);
+  assert.equal(await deepPage.locator("#prompt-area").inputValue(), "Encoded hash draft for UML class");
+  await deepPage.goForward();
+  await deepPage.waitForFunction(() => location.hash === "#sequence");
+  const afterForward = await readActive();
+  assert.equal(afterForward.name, "Sequence");
+  assert.equal(afterForward.activeHref, "#sequence");
+  assert.equal(afterForward.source, seqExpected);
+
+  // Double-encoded (#uml%252Dclass) and malformed (#uml%ZZclass) fragments must not double-decode or throw.
+  for (const rawHash of ["#uml%252Dclass", "#uml%ZZclass"]) {
+    await deepPage.goto("about:blank");
+    await deepPage.goto(`${url}${rawHash}`);
+    assert.equal(await deepPage.locator("#name").textContent(), "C4 context");
+    assert.equal(await deepPage.locator('#links a[aria-current="true"]').getAttribute("href"), "#c4-context");
+    await deepPage.locator("#query").fill("sequence");
+    assert.equal(await deepPage.locator("#name").textContent(), "Sequence");
+    await deepPage.evaluate((h) => new Promise((done) => {
+      window.addEventListener("hashchange", done, { once: true });
+      location.hash = h;
+    }), rawHash);
+    assert.equal(await deepPage.locator("#name").textContent(), "Sequence");
+    assert.equal(await deepPage.locator("#query").inputValue(), "sequence");
+  }
+
   assert.deepEqual(errors, []);
 });
