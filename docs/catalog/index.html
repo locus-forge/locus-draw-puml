@@ -4583,6 +4583,15 @@
       }
     }
 
+    function decodeHash(hash) {
+      const raw = (hash || "").replace(/^#/, "");
+      try {
+        return decodeURIComponent(raw);
+      } catch {
+        return raw;
+      }
+    }
+
     function clearFilters() {
       family.value = directive.value = query.value = "";
     }
@@ -4620,10 +4629,10 @@
       clearFilters();
       applyFilters();
     });
-    window.addEventListener("hashchange", () => openExample(location.hash.slice(1)));
+    window.addEventListener("hashchange", () => openExample(decodeHash(location.hash)));
     document.addEventListener("click", (event) => {
       const link = event.target.closest("a[href^='#']");
-      if (link && link.hash === location.hash) openExample(link.hash.slice(1));
+      if (link && link.hash === location.hash) openExample(decodeHash(link.hash));
     });
     document.addEventListener("keydown", (event) => {
       const tag = document.activeElement?.tagName;
@@ -4637,7 +4646,7 @@
       }
     });
 
-    filter(location.hash.slice(1));
+    filter(decodeHash(location.hash));
 
     let copySeq = 0;
 
