@@ -3708,6 +3708,7 @@
           refTrail: 0,
           insertAt: -1,
           savedRef: null,
+          undoRef: null,
         };
         promptDrafts.set(example.slug, draft);
       }
@@ -3826,6 +3827,7 @@
     function syncPromptArea() {
       if (!active) return;
       const draft = getPromptDraft(active);
+      draft.undoRef = null;
       promptArea.value = draft.text;
       promptIncludeRef.checked = draft.includeRef;
       syncCopyPromptState();
@@ -3835,6 +3837,7 @@
       if (!active) return;
       const draft = getPromptDraft(active);
       if (shouldInclude === draft.includeRef) return;
+      draft.undoRef = null;
       if (shouldInclude) {
         const rawBlock = draft.savedRef !== null ? draft.savedRef : buildReferenceBlock(active);
         const pos = draft.insertAt >= 0 && draft.insertAt <= draft.text.length
@@ -3873,7 +3876,7 @@
       syncPromptArea();
     }
 
-    promptArea.addEventListener("input", () => {
+    promptArea.addEventListener("input", (event) => {
       if (!active) return;
       const draft = getPromptDraft(active);
       const prev = draft.text;
@@ -3885,7 +3888,16 @@
           draft.refEnd = tracked.end;
           draft.refLead = tracked.lead;
           draft.refTrail = tracked.trail;
+          draft.undoRef = null;
         } else {
+          draft.undoRef = {
+            beforeText: prev,
+            afterText: next,
+            start: draft.refStart,
+            end: draft.refEnd,
+            lead: draft.refLead,
+            trail: draft.refTrail,
+          };
           draft.savedRef = prev.slice(draft.refStart, draft.refEnd);
           draft.refStart = -1;
           draft.refEnd = -1;
@@ -3895,8 +3907,26 @@
           draft.includeRef = false;
           promptIncludeRef.checked = false;
         }
-      } else if (!draft.includeRef && draft.insertAt >= 0) {
-        draft.insertAt = trackPointThroughEdit(prev, next, draft.insertAt);
+      } else if (
+        !draft.includeRef &&
+        event.inputType === "historyUndo" &&
+        draft.undoRef &&
+        prev === draft.undoRef.afterText &&
+        next === draft.undoRef.beforeText
+      ) {
+        draft.refStart = draft.undoRef.start;
+        draft.refEnd = draft.undoRef.end;
+        draft.refLead = draft.undoRef.lead;
+        draft.refTrail = draft.undoRef.trail;
+        draft.insertAt = -1;
+        draft.includeRef = true;
+        draft.undoRef = null;
+        promptIncludeRef.checked = true;
+      } else {
+        draft.undoRef = null;
+        if (!draft.includeRef && draft.insertAt >= 0) {
+          draft.insertAt = trackPointThroughEdit(prev, next, draft.insertAt);
+        }
       }
       draft.text = next;
       syncCopyPromptState();
@@ -4538,7 +4568,11 @@
       if (viewer.open) viewer.close();
       if (instructions.open) instructions.close();
       if (active !== example) exampleVisit += 1;
-      if (active) links.get(active.slug).removeAttribute("aria-current");
+      if (active) {
+        links.get(active.slug).removeAttribute("aria-current");
+        const prevDraft = promptDrafts.get(active.slug);
+        if (prevDraft) prevDraft.undoRef = null;
+      }
       active = example;
       byId("empty").hidden = Boolean(example);
       byId("example").hidden = !example;
