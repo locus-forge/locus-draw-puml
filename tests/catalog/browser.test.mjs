@@ -851,7 +851,73 @@ test("the single-file catalog works without the checkout or network", async (t) 
   assert.equal(promptCopyScope.sourceDuringEdit.fullSelected, true);
   assert(promptCopyScope.installDuringEdit.manual?.includes("locus-draw-puml"), "Copy install must remain unaffected by prompt edits");
   assert.equal(promptCopyScope.installDuringEdit.fullSelected, true);
-  assert(promptCopyScope.noteDuringEdit.manual && promptCopyScope.noteDuringEdit.fullSelected, "Copy note must remain unaffected by prompt edits");
+  assert.equal(promptCopyScope.noteDuringEdit.manual && promptCopyScope.noteDuringEdit.fullSelected, true, "Copy note must remain unaffected by prompt edits");
+
+  // Blank and whitespace-only prompts disable Copy prompt without calling writeText,
+  // re-enable on reference toggle / card switch / non-blank edit, and preserve surrounding spaces on real content.
+  const copyPromptBtn = page.locator("#copy-prompt");
+  await page.evaluate(() => { window.__clipQueue = []; });
+  await promptArea.fill("");
+  assert.equal(await copyPromptBtn.isDisabled(), true);
+  await promptArea.fill(" \n\t ");
+  assert.equal(await copyPromptBtn.isDisabled(), true);
+  await page.evaluate(() => {
+    document.getElementById("copy-prompt").click();
+  });
+  assert.equal(await page.evaluate(() => window.__clipQueue.length), 0);
+  assert.equal(await page.locator("#notice").textContent(), "");
+  assert.equal(await page.evaluate(() => document.getElementById("manual").open), false);
+
+  // Toggling Include catalog example as reference re-enables Copy prompt, and unchecking disables it again.
+  await includeRef.check();
+  assert.equal(await copyPromptBtn.isDisabled(), false);
+  await includeRef.uncheck();
+  assert.equal(await copyPromptBtn.isDisabled(), true);
+
+  // Switching cards updates disabled state per draft; other copy buttons remain enabled while prompt is blank.
+  await nav.locator('a[href="#uml-class"]').click();
+  await page.waitForFunction(() => location.hash === "#uml-class");
+  assert.equal(await copyPromptBtn.isDisabled(), false);
+  await nav.locator('a[href="#treemap"]').click();
+  await page.waitForFunction(() => location.hash === "#treemap");
+  assert.equal(await copyPromptBtn.isDisabled(), true);
+  assert.equal(await page.locator("#copy-install").isDisabled(), false);
+
+  // Re-entering meaningful text with surrounding whitespace re-enables Copy prompt and preserves exact text on resolve and reject.
+  const paddedPrompt = "\n  Keep these spaces.\n";
+  await promptArea.fill(paddedPrompt);
+  assert.equal(await copyPromptBtn.isDisabled(), false);
+  await page.evaluate(() => {
+    window.__clipQueue = [];
+    navigator.clipboard.writeText = (text) => new Promise((res, rej) => { window.__clipQueue.push({ text, res, rej }); });
+  });
+  await copyPromptBtn.click();
+  const paddedOk = await page.evaluate(async () => {
+    const req = window.__clipQueue.shift();
+    req.res();
+    await Promise.resolve(); await Promise.resolve();
+    return { written: req.text, notice: document.getElementById("notice").textContent };
+  });
+  assert.equal(paddedOk.written, paddedPrompt);
+  assert.equal(paddedOk.notice, "Agent prompt copied");
+  await copyPromptBtn.click();
+  await page.evaluate(() => window.__clipQueue.shift().rej(new Error("Blocked padded")));
+  await page.locator("#manual[open]").waitFor();
+  assert.equal(await page.locator("#manual-text").evaluate((f) => f.value.slice(f.selectionStart, f.selectionEnd)), paddedPrompt);
+  await page.keyboard.press("Escape");
+
+  // Pending Copy prompt cleared to blank before settling must still discard stale completion.
+  await page.evaluate(() => { window.__clipQueue = []; });
+  await copyPromptBtn.click();
+  await promptArea.fill("");
+  assert.equal(await copyPromptBtn.isDisabled(), true);
+  const clearedPending = await page.evaluate(async () => {
+    window.__clipQueue.shift().rej(new Error("Cleared while pending"));
+    await Promise.resolve(); await Promise.resolve();
+    return { manualOpen: document.getElementById("manual").open, notice: document.getElementById("notice").textContent };
+  });
+  assert.equal(clearedPending.manualOpen, false);
+  assert.equal(clearedPending.notice, "");
 
   await page.locator("#help").click();
   assert((await page.locator("#command").textContent()).endsWith("treemap.puml"));
