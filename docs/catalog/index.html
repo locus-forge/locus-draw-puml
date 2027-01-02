@@ -3655,25 +3655,178 @@
     syncDirectory();
     new ResizeObserver(syncDirectory).observe(document.body);
 
-    function buildAgentPrompt(example, includeRef) {
-      const lines = [
+    function buildAgentPrompt(example) {
+      return [
         `Use the locus-draw-puml skill to create a native PlantUML "${example.name}" diagram (${example.directive}) for <describe your system or topic>.`,
         `Goal: ${example.question}`,
         `Guidance: ${example.use}`,
         `Quality checks: ${example.limits}`,
         "Keep the PlantUML source portable with standard directives and clear labels; if notes are needed, pair with a companion .notes.mjs file for interactive HTML.",
-      ];
-      if (includeRef) {
-        lines.push("", "Reference example from the Locus Draw PUML catalog:", "```plantuml", example.source.trimEnd(), "```");
+      ].join("\n");
+    }
+
+    const REF_HEADER = "Reference example from the Locus Draw PUML catalog:\n```plantuml\n";
+    const REF_FOOTER = "\n```";
+    const promptDrafts = new Map();
+
+    function buildReferenceBlock(example) {
+      return REF_HEADER + example.source.trimEnd() + REF_FOOTER;
+    }
+
+    function isTrackedReferenceBlock(slice) {
+      return (
+        slice.startsWith(REF_HEADER) &&
+        slice.endsWith(REF_FOOTER) &&
+        slice.indexOf(REF_FOOTER, REF_HEADER.length) === slice.length - REF_FOOTER.length
+      );
+    }
+
+    function getPromptDraft(example) {
+      let draft = promptDrafts.get(example.slug);
+      if (!draft) {
+        draft = {
+          text: buildAgentPrompt(example),
+          includeRef: false,
+          refStart: -1,
+          refEnd: -1,
+          insertAt: -1,
+          savedRef: null,
+        };
+        promptDrafts.set(example.slug, draft);
       }
-      return lines.join("\n");
+      return draft;
+    }
+
+    function diffEditRange(prev, next) {
+      const minLen = Math.min(prev.length, next.length);
+      let p = 0;
+      while (p < minLen && prev.charCodeAt(p) === next.charCodeAt(p)) p += 1;
+      let s = 0;
+      while (
+        s < minLen - p &&
+        prev.charCodeAt(prev.length - 1 - s) === next.charCodeAt(next.length - 1 - s)
+      ) {
+        s += 1;
+      }
+      return { p, editEndPrev: prev.length - s, delta: next.length - prev.length };
+    }
+
+    function trackSpanThroughEdit(prev, next, start, end) {
+      if (start < 0 || end <= start || end > prev.length) return null;
+      const { p, editEndPrev, delta } = diffEditRange(prev, next);
+      // 1. Edit strictly before the reference block.
+      if (editEndPrev <= start) return { start: start + delta, end: end + delta };
+      // 2. Edit strictly after the reference block.
+      if (p >= end) return { start, end };
+      // 3. Edit strictly inside the reference block: keep heading/fence intact and require surviving body text.
+      if (
+        p >= start &&
+        editEndPrev <= end &&
+        (p > start + REF_HEADER.length || editEndPrev < end - REF_FOOTER.length)
+      ) {
+        const nextEnd = end + delta;
+        if (nextEnd > start && isTrackedReferenceBlock(next.slice(start, nextEnd))) {
+          return { start, end: nextEnd };
+        }
+        return null;
+      }
+      // 4. Multi-region edit (e.g. wrapping an unmodified block before and after) where the exact block survived.
+      const prevSlice = prev.slice(start, end);
+      if (prevSlice.length > 0) {
+        let best = -1;
+        let from = 0;
+        while (true) {
+          const hit = next.indexOf(prevSlice, from);
+          if (hit < 0) break;
+          if (best < 0 || Math.abs(hit - start) < Math.abs(best - start)) best = hit;
+          from = hit + 1;
+        }
+        if (best >= 0) return { start: best, end: best + prevSlice.length };
+      }
+      // 5. Full replacement or ambiguous boundary: keep user input as author draft and clear tracked span.
+      return null;
+    }
+
+    function trackPointThroughEdit(prev, next, pos) {
+      if (pos < 0 || pos > prev.length) return -1;
+      const { p, editEndPrev, delta } = diffEditRange(prev, next);
+      if (editEndPrev <= pos) return Math.max(0, pos + delta);
+      if (p >= pos) return pos;
+      // Edit crossed the saved insertion point: invalidate so re-check appends cleanly at the end.
+      return -1;
     }
 
     function syncPromptArea() {
       if (!active) return;
-      promptArea.value = buildAgentPrompt(active, promptIncludeRef.checked);
+      const draft = getPromptDraft(active);
+      promptArea.value = draft.text;
+      promptIncludeRef.checked = draft.includeRef;
     }
-    promptIncludeRef.addEventListener("change", syncPromptArea);
+
+    function togglePromptReference(shouldInclude) {
+      if (!active) return;
+      const draft = getPromptDraft(active);
+      if (shouldInclude === draft.includeRef) return;
+      if (shouldInclude) {
+        const rawBlock = draft.savedRef !== null ? draft.savedRef : buildReferenceBlock(active);
+        const pos = draft.insertAt >= 0 && draft.insertAt <= draft.text.length
+          ? draft.insertAt
+          : draft.text.length;
+        const before = draft.text.slice(0, pos);
+        const after = draft.text.slice(pos);
+        const lead = before.length === 0 ? "" : before.endsWith("\n\n") ? "" : before.endsWith("\n") ? "\n" : "\n\n";
+        const trail = after.length === 0 ? "" : after.startsWith("\n\n") ? "" : after.startsWith("\n") ? "\n" : "\n\n";
+        draft.text = before + lead + rawBlock + trail + after;
+        draft.refStart = before.length + lead.length;
+        draft.refEnd = draft.refStart + rawBlock.length;
+        draft.insertAt = -1;
+        draft.includeRef = true;
+      } else {
+        if (draft.refStart >= 0 && draft.refEnd > draft.refStart && draft.refEnd <= draft.text.length) {
+          draft.savedRef = draft.text.slice(draft.refStart, draft.refEnd);
+          let before = draft.text.slice(0, draft.refStart);
+          let after = draft.text.slice(draft.refEnd);
+          if (before.length > 0) {
+            before = before.replace(/\n{1,2}$/, "");
+            if (after.startsWith("\n\n")) after = after.slice(1);
+          } else if (after.length > 0) {
+            after = after.replace(/^\n{1,2}/, "");
+          }
+          const joiner = before && after && !before.endsWith("\n") && !after.startsWith("\n") ? "\n" : "";
+          draft.text = before + joiner + after;
+          draft.insertAt = before.length;
+        }
+        draft.refStart = -1;
+        draft.refEnd = -1;
+        draft.includeRef = false;
+      }
+      syncPromptArea();
+    }
+
+    promptArea.addEventListener("input", () => {
+      if (!active) return;
+      const draft = getPromptDraft(active);
+      const prev = draft.text;
+      const next = promptArea.value;
+      if (draft.includeRef && draft.refStart >= 0 && draft.refEnd > draft.refStart) {
+        const tracked = trackSpanThroughEdit(prev, next, draft.refStart, draft.refEnd);
+        if (tracked) {
+          draft.refStart = tracked.start;
+          draft.refEnd = tracked.end;
+        } else {
+          draft.savedRef = prev.slice(draft.refStart, draft.refEnd);
+          draft.refStart = -1;
+          draft.refEnd = -1;
+          draft.insertAt = next.length;
+          draft.includeRef = false;
+          promptIncludeRef.checked = false;
+        }
+      } else if (!draft.includeRef && draft.insertAt >= 0) {
+        draft.insertAt = trackPointThroughEdit(prev, next, draft.insertAt);
+      }
+      draft.text = next;
+    });
+    promptIncludeRef.addEventListener("change", () => togglePromptReference(promptIncludeRef.checked));
 
     function showLines(range) {
       if (!techDisclosure.open) techDisclosure.open = true;
