@@ -1275,38 +1275,291 @@
       return [first, last];
     }
 
-    function matchSourceAnnotation(example, { qualifiedName, title, sourceLineAttr }) {
-      const srcLines = example.source.trimEnd().split("\n");
-      let matchedLine = 0;
+    function escapeRegExp(value) {
+      return String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    }
 
-      const candidateLine = Number(sourceLineAttr);
-      if (Number.isInteger(candidateLine) && candidateLine >= 1 && candidateLine <= srcLines.length) {
-        const rawLine = srcLines[candidateLine - 1];
-        const qNorm = (qualifiedName || "").toLowerCase();
-        const tWord = (title || "").toLowerCase().split(/\s+/).find((w) => w.length >= 3);
-        if ((qNorm && rawLine.toLowerCase().includes(qNorm)) || (tWord && rawLine.toLowerCase().includes(tWord))) {
-          matchedLine = candidateLine;
+    function hasWordToken(line, token) {
+      if (!token) return false;
+      const re = new RegExp(`(?<![A-Za-z0-9_$])(?<![A-Za-z0-9_$]-)${escapeRegExp(token)}(?![A-Za-z0-9_$]|-[A-Za-z0-9_$])`, "i");
+      return re.test(line);
+    }
+
+    function normalizeForMatch(line) {
+      return line.replace(/\\n/g, " ").replace(/\s+/g, " ");
+    }
+
+    function hasQuotedPhrase(line, phrase) {
+      if (!phrase) return false;
+      const norm = normalizeForMatch(line);
+      const re = new RegExp(`"${escapeRegExp(phrase)}"`, "i");
+      return re.test(norm);
+    }
+
+    function isRelationLine(trimmed) {
+      if (/^(?:Bi)?Rel(?:_[A-Za-z]+)?\s*\(/i.test(trimmed)) return true;
+      if (/^(?:x-axis|y-axis|bar|line|scatter|annotation)\b/i.test(trimmed)) return false;
+      if (/^[-+#~]\s/.test(trimmed)) return false;
+      const stripped = trimmed.replace(/"(?:\\.|[^"])*"/g, '""');
+      if (/(?:<\|--|<\|\.\.|--\|>|\.\.\|>)/.test(stripped)) return true;
+      if (/(?:-->|<--|->>|<<-|->|<-|\.\.>|\<\.\.)/.test(stripped)) return true;
+      if (/(?:\|\||\|o|o\||\}\||\|\{|\}o|o\{)(?:--|\.\.)(?:\|\||\|o|o\||\}\||\|\{|\}o|o\{)/.test(stripped)) return true;
+      if (/(?:^|\s)(?:\*|o)?-(?:\[[^\]]*\])?(?:left|right|up|down|u|d|l|r|norank|hidden)?-[>o*]?(?=\s|$|")/i.test(stripped)) return true;
+      if (/(?:^|\s)\.(?:\[[^\]]*\])?(?:left|right|up|down|u|d|l|r)?\.[>o*]?(?=\s|$|")/i.test(stripped)) return true;
+      if (/\s--\s/.test(stripped)) return true;
+      return false;
+    }
+
+    function isDeclarationLine(trimmed) {
+      if (/^(?:abstract\s+)?(?:actor|participant|boundary|control|entity|database|collections|queue|class|interface|enum|struct|annotation|protocol|exception|metaclass|stereotype|object|map|json|state|component|node|artifact|card|cloud|folder|frame|hexagon|package|person|port|process|rectangle|stack|storage|usecase|agent|file|label|diamond|circle|archimate|subgraph)\b/i.test(trimmed)) {
+        return true;
+      }
+      if (/^\$?[A-Za-z_][\w]*\s*\(/.test(trimmed)) return true;
+      if (/^[A-Za-z_][\w]*\s*(?:\[|;|$)/.test(trimmed)) return true;
+      return false;
+    }
+
+    function classifySourceLines(srcLines) {
+      const hasInclude = srcLines.some((line) => /^\s*!include\b/i.test(line));
+      const hasEndTitle = srcLines.some((line) => /^\s*end\s*title\b/i.test(line));
+      const hasEndLegend = srcLines.some((line) => /^\s*end\s*legend\b/i.test(line));
+      const hasEndHeader = srcLines.some((line) => /^\s*end\s*header\b/i.test(line));
+      const hasEndFooter = srcLines.some((line) => /^\s*end\s*footer\b/i.test(line));
+
+      let inStyle = false;
+      let inTitle = false;
+      let inLegend = false;
+      let inHeader = false;
+      let inFooter = false;
+      let inBlockComment = false;
+      let inProc = false;
+      let skinparamDepth = 0;
+      let dotDefaultDepth = 0;
+
+      const lines = srcLines.map((raw, index) => {
+        const num = index + 1;
+        const trimmed = raw.trim();
+        let isMeta = false;
+
+        if (inStyle) {
+          isMeta = true;
+          if (/<\/style>/i.test(trimmed)) inStyle = false;
+        } else if (inTitle) {
+          isMeta = true;
+          if (/^end\s*title\b/i.test(trimmed)) inTitle = false;
+        } else if (inLegend) {
+          isMeta = true;
+          if (/^end\s*legend\b/i.test(trimmed)) inLegend = false;
+        } else if (inHeader) {
+          isMeta = true;
+          if (/^end\s*header\b/i.test(trimmed)) inHeader = false;
+        } else if (inFooter) {
+          isMeta = true;
+          if (/^end\s*footer\b/i.test(trimmed)) inFooter = false;
+        } else if (inBlockComment) {
+          isMeta = true;
+          if (/(?:'\/|\*\/)/.test(trimmed)) inBlockComment = false;
+        } else if (inProc) {
+          isMeta = true;
+          if (/^!end(?:procedure|function)\b/i.test(trimmed)) inProc = false;
+        } else if (skinparamDepth > 0) {
+          isMeta = true;
+          skinparamDepth += (trimmed.match(/\{/g) || []).length - (trimmed.match(/\}/g) || []).length;
+          if (skinparamDepth < 0) skinparamDepth = 0;
+        } else if (dotDefaultDepth > 0) {
+          isMeta = true;
+          dotDefaultDepth += (trimmed.match(/\[/g) || []).length - (trimmed.match(/\]/g) || []).length;
+          if (dotDefaultDepth < 0) dotDefaultDepth = 0;
+        } else if (!trimmed || /^'/.test(trimmed) || /^\/\//.test(trimmed)) {
+          isMeta = true;
+        } else if (/^<style\b/i.test(trimmed)) {
+          isMeta = true;
+          if (!/<\/style>/i.test(trimmed)) inStyle = true;
+        } else if (/^(?:\/'|\/\*)/.test(trimmed)) {
+          isMeta = true;
+          if (!/(?:'\/|\*\/)/.test(trimmed.slice(2))) inBlockComment = true;
+        } else if (/^!(?:unquoted\s+)?(?:procedure|function)\b/i.test(trimmed)) {
+          isMeta = true;
+          inProc = true;
+        } else if (/^title\b(?!\s*\[)/i.test(trimmed)) {
+          isMeta = true;
+          if (hasEndTitle && !/^title\s+\S/i.test(trimmed)) inTitle = true;
+        } else if (/^legend\b/i.test(trimmed)) {
+          isMeta = true;
+          if (hasEndLegend) inLegend = true;
+        } else if (/^header\b/i.test(trimmed)) {
+          isMeta = true;
+          if (hasEndHeader && !/^header\s+\S/i.test(trimmed)) inHeader = true;
+        } else if (/^footer\b/i.test(trimmed)) {
+          isMeta = true;
+          if (hasEndFooter && !/^footer\s+\S/i.test(trimmed)) inFooter = true;
+        } else if (/^skinparam\b/i.test(trimmed)) {
+          isMeta = true;
+          const delta = (trimmed.match(/\{/g) || []).length - (trimmed.match(/\}/g) || []).length;
+          if (delta > 0) skinparamDepth = delta;
+        } else if (/^(?:graph|node|edge)\s*\[/i.test(trimmed)) {
+          isMeta = true;
+          const delta = (trimmed.match(/\[/g) || []).length - (trimmed.match(/\]/g) || []).length;
+          if (delta > 0) dotDefaultDepth = delta;
+        } else if (
+          /^@(?:start|end)\w*\b/i.test(trimmed)
+          || /^!(?:include|pragma|define|theme|option)\b/i.test(trimmed)
+          || /^(?:title|caption|hide|show|scale|direction|autonumber|page|rotate)\b(?!\s*\[)/i.test(trimmed)
+          || /^(?:left\s+to\s+right|top\s+to\s+bottom)\s+direction\b/i.test(trimmed)
+          || /^(?:HIDE_STEREOTYPE|HIDE_PERSON_SPRITE|SHOW_LEGEND|SHOW_FLOATING_LEGEND|LAYOUT_[A-Z_]+|Update[A-Za-z]*Style|Add[A-Za-z]*Tag|SetPropertyHeader|WithoutPropertyHeader)\s*\(/.test(trimmed)
+          || /^(?:strict\s+)?(?:di)?graph\b/i.test(trimmed)
+          || /^(?:rankdir|splines|nodesep|ranksep|bgcolor|pad|layout|overlap|newrank|fontname|fontsize)\s*=/i.test(trimmed)
+          || /^\{\s*rank\s*=/i.test(trimmed)
+          || /^[\{\}\];]+$/.test(trimmed)
+          || /\bstyle\s*=\s*"?invis\b/i.test(trimmed)
+        ) {
+          isMeta = true;
+        }
+
+        const isRelation = !isMeta && isRelationLine(trimmed);
+        return { num, raw, trimmed, isMeta, isRelation };
+      });
+
+      return { lines, hasInclude };
+    }
+
+    function declarationMatchesId(trimmed, id) {
+      const esc = escapeRegExp(id);
+      const end = "(?![A-Za-z0-9_$]|-[A-Za-z0-9_$])";
+      return new RegExp(`\\bas\\s+${esc}${end}`, "i").test(trimmed)
+        || new RegExp(`^subgraph\\s+${esc}${end}`, "i").test(trimmed)
+        || new RegExp(`^(?:abstract\\s+)?[A-Za-z_][\\w]*\\s+${esc}${end}`, "i").test(trimmed)
+        || new RegExp(`^\\$?[A-Za-z_][\\w]*\\s*\\(\\s*"?${esc}"?\\s*[,)]`, "i").test(trimmed)
+        || new RegExp(`(?:^|;)\\s*"?${esc}"?\\s*(?:\\[|;|$)`, "i").test(trimmed);
+    }
+
+    function noteRangeForLine(example, lineNum) {
+      const matched = example.notes.find(([range]) => {
+        const [first, last] = parseLineRange(range);
+        return lineNum >= first && lineNum <= last;
+      });
+      return matched ? matched[0] : "";
+    }
+
+    function matchSourceAnnotation(example, {
+      role = "label",
+      isCluster = false,
+      qualifiedName = "",
+      title = "",
+      sourceLineAttr = "",
+      fromIds = [],
+      toIds = [],
+    }) {
+      const srcLines = example.source.trimEnd().split("\n");
+      const { lines, hasInclude } = classifySourceLines(srcLines);
+
+      const cleanTitle = (title || "").replace(/^«[^»]+»\s*/, "").replace(/\s+/g, " ").trim();
+      const cleanTitleNoNum = cleanTitle.replace(/^\d+\s+/, "").trim();
+      const qTrim = (qualifiedName || "").trim();
+      const idVariants = [];
+      if (qTrim && !/(?:->|--)/.test(qTrim)) {
+        idVariants.push(qTrim);
+        if (qTrim.includes(".")) {
+          const leaf = qTrim.split(".").pop();
+          if (leaf && !idVariants.includes(leaf)) idVariants.push(leaf);
         }
       }
 
-      if (!matchedLine && qualifiedName) {
-        const escaped = qualifiedName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-        const idRe = new RegExp(`\\b${escaped}\\b`, "i");
-        const idx = srcLines.findIndex((line) => idRe.test(line));
-        if (idx >= 0) matchedLine = idx + 1;
-      }
+      const scored = [];
+      for (const entry of lines) {
+        if (entry.isMeta) continue;
+        const { num, trimmed, isRelation } = entry;
+        const norm = normalizeForMatch(trimmed);
+        let score = 0;
 
-      if (!matchedLine && title) {
-        const cleanTitle = title.replace(/^«[^»]+»\s*/, "").trim();
-        const lowerTitle = cleanTitle.toLowerCase();
-        let idx = srcLines.findIndex((line) => lowerTitle.length >= 3 && line.toLowerCase().includes(lowerTitle));
-        if (idx < 0) {
-          const words = lowerTitle.split(/[^a-z0-9]+/).filter((w) => w.length >= 4);
-          if (words.length) {
-            idx = srcLines.findIndex((line) => words.every((w) => line.toLowerCase().includes(w)));
+        if (role === "declaration") {
+          if (isRelation) continue;
+          const isSubgraph = /^subgraph\b/i.test(trimmed);
+          const isDecl = isDeclarationLine(trimmed);
+          const idDeclHit = idVariants.some((id) => declarationMatchesId(trimmed, id));
+          const idWordHit = idVariants.some((id) => hasWordToken(trimmed, id));
+          const quotedHit = cleanTitle.length >= 2 && hasQuotedPhrase(trimmed, cleanTitle);
+
+          if (isCluster) {
+            if (isSubgraph && idDeclHit) score = 125;
+            else if (isDecl && idDeclHit && quotedHit) score = 120;
+            else if (isDecl && (idDeclHit || quotedHit)) score = 110;
+            else if (quotedHit) score = 70;
+          } else {
+            if (isSubgraph) continue;
+            if (isDecl && idDeclHit && quotedHit) score = 120;
+            else if (isDecl && idDeclHit) score = 110;
+            else if (isDecl && quotedHit) score = 100;
+            else if (quotedHit) score = 65;
+            else if (idWordHit && !isDecl) score = 55;
+          }
+        } else if (role === "relation") {
+          if (!isRelation) continue;
+          const stripped = trimmed.replace(/"(?:\\.|[^"])*"/g, '""');
+          const fromHit = fromIds.some((id) => hasWordToken(stripped, id));
+          const toHit = toIds.some((id) => hasWordToken(stripped, id));
+          const labelCandidate = cleanTitleNoNum.length >= 2 ? cleanTitleNoNum : cleanTitle;
+          const labelHit = labelCandidate.length >= 2 && (
+            norm.toLowerCase().includes(labelCandidate.toLowerCase())
+            || (cleanTitle.length >= 2 && norm.toLowerCase().includes(cleanTitle.toLowerCase()))
+          );
+          const arrowCount = (stripped.match(/(?:->|--|\.\.>|<\|--|<\|\.\.)/g) || []).length;
+          const isSingleEdge = arrowCount <= 1;
+          const adjacentPair = fromIds.some((f) => toIds.some((t) => {
+            const pairRe = new RegExp(
+              `(?<![A-Za-z0-9_$])(?<![A-Za-z0-9_$]-)${escapeRegExp(f)}(?::[A-Za-z0-9_]+)*\\s*(?:->|-->|->>|--|\\.\\.>|<\\|\\.\\.|<\\|--|-(?:\\[[^\\]]*\\])?(?:left|right|up|down|u|d|l|r)?->?|\\.(?:\\[[^\\]]*\\])?(?:left|right|up|down|u|d|l|r)?\\.>?)\\s*${escapeRegExp(t)}(?::[A-Za-z0-9_]+)*(?![A-Za-z0-9_$]|-[A-Za-z0-9_$])`,
+              "i",
+            );
+            const relMacroRe = new RegExp(
+              `\\(\\s*${escapeRegExp(f)}\\s*,\\s*${escapeRegExp(t)}\\s*,`,
+              "i",
+            );
+            return pairRe.test(stripped) || relMacroRe.test(stripped);
+          }));
+
+          if (fromHit && toHit && labelHit) score = adjacentPair ? 135 : (isSingleEdge ? 125 : 110);
+          else if (fromHit && toHit) score = adjacentPair && isSingleEdge ? 115 : (isSingleEdge ? 100 : (adjacentPair ? 85 : 70));
+          else if (labelHit && labelCandidate.length >= 3 && (fromHit || toHit)) score = 90;
+          else if (labelHit && labelCandidate.length >= 3 && !fromIds.length && !toIds.length) score = 75;
+        } else {
+          if (cleanTitle.length < 2) continue;
+          const escTitle = escapeRegExp(cleanTitle);
+          if (hasQuotedPhrase(trimmed, cleanTitle)) {
+            score = 110;
+          } else if (
+            new RegExp(`(?:>|[|:;\\[]\\s*)${escTitle}(?:\\s*[|<:;\\]]|$)`, "i").test(norm)
+          ) {
+            score = 100;
+          } else if (hasWordToken(norm, cleanTitle)) {
+            score = 80;
+          } else {
+            const words = cleanTitle.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length >= 3);
+            if (words.length >= 2 && words.every((w) => hasWordToken(norm, w))) score = 60;
           }
         }
-        if (idx >= 0) matchedLine = idx + 1;
+
+        if (score > 0) scored.push({ num, score });
+      }
+
+      if (!scored.length) return { range: "", note: "", snippet: "" };
+
+      const bestScore = Math.max(...scored.map((item) => item.score));
+      const top = scored.filter((item) => item.score === bestScore);
+      let matchedLine = 0;
+
+      if (top.length === 1) {
+        matchedLine = top[0].num;
+      } else {
+        const noteRanges = new Set(top.map((item) => noteRangeForLine(example, item.num)));
+        if (noteRanges.size === 1 && !noteRanges.has("")) {
+          matchedLine = top[0].num;
+        } else if (!hasInclude && String(sourceLineAttr ?? "").trim() !== "") {
+          const rawLine = Number(sourceLineAttr);
+          if (Number.isInteger(rawLine) && rawLine >= 0) {
+            const near = top.filter((item) => item.num === rawLine || item.num === rawLine + 1);
+            if (near.length === 1) matchedLine = near[0].num;
+          }
+        }
       }
 
       if (!matchedLine) return { range: "", note: "", snippet: "" };
@@ -1422,6 +1675,17 @@
       positionPopover(triggerEl);
     }
 
+    function expandEndpointIds(rawId) {
+      const clean = (rawId || "").trim().split(":")[0];
+      if (!clean) return [];
+      const out = [clean];
+      if (clean.includes(".")) {
+        const leaf = clean.split(".").pop();
+        if (leaf && !out.includes(leaf)) out.push(leaf);
+      }
+      return out;
+    }
+
     function wireInteractiveSvg(example) {
       hitRegistry = new Map();
       closePopover(false);
@@ -1433,8 +1697,26 @@
 
       const candidates = [];
       const semantic = svg.querySelectorAll("g.entity, g.cluster, g.participant-head, g.message, g.link, g.node, g.edge");
+      const uidToIds = new Map();
+      for (const g of semantic) {
+        const cls = g.getAttribute("class") || "";
+        if (/\b(?:message|link|edge)\b/.test(cls)) continue;
+        const qName = g.getAttribute("data-qualified-name")
+          || g.querySelector(":scope > title")?.textContent?.trim()
+          || "";
+        const ids = expandEndpointIds(qName);
+        if (!ids.length) continue;
+        const domId = g.getAttribute("id");
+        const entityUid = g.getAttribute("data-entity-uid");
+        if (domId) uidToIds.set(domId, ids);
+        if (entityUid) uidToIds.set(entityUid, ids);
+      }
+
       for (const g of semantic) {
         if (g.closest("g.legend") || g.closest("g.title")) continue;
+        const cls = g.getAttribute("class") || "";
+        const isRelation = /\b(?:message|link|edge)\b/.test(cls);
+        const isCluster = /\bcluster\b/.test(cls);
         const texts = extractTextLines(g);
         const qName = g.getAttribute("data-qualified-name")
           || g.querySelector(":scope > title")?.textContent?.trim()
@@ -1445,10 +1727,31 @@
         if (!title) continue;
         const kind = stereotype ? stereotype.replace(/^[«[]|[»\]]$/g, "") : kindForGroup(g);
         const detailLines = nonStereo.slice(1);
+
+        let fromIds = [];
+        let toIds = [];
+        if (isRelation) {
+          const e1 = g.getAttribute("data-entity-1");
+          const e2 = g.getAttribute("data-entity-2");
+          if (e1 && uidToIds.has(e1)) fromIds = uidToIds.get(e1);
+          if (e2 && uidToIds.has(e2)) toIds = uidToIds.get(e2);
+          if (!fromIds.length && !toIds.length && /\bedge\b/.test(cls) && qName) {
+            const edgeMatch = qName.match(/^(.+?)\s*(?:->|--)\s*(.+)$/);
+            if (edgeMatch) {
+              fromIds = expandEndpointIds(edgeMatch[1]);
+              toIds = expandEndpointIds(edgeMatch[2]);
+            }
+          }
+        }
+
         const matched = matchSourceAnnotation(example, {
+          role: isRelation ? "relation" : "declaration",
+          isCluster,
           qualifiedName: qName,
           title,
           sourceLineAttr: g.getAttribute("data-source-line"),
+          fromIds,
+          toIds,
         });
         const parts = [];
         if (detailLines.length) {
@@ -1475,7 +1778,12 @@
           const label = (textEl.textContent || "").replace(/\s+/g, " ").trim();
           if (label.length < 2 || seenLabels.has(label) || /^[\d.%+-]+$/.test(label)) continue;
           seenLabels.add(label);
-          const matched = matchSourceAnnotation(example, { qualifiedName: "", title: label, sourceLineAttr: "" });
+          const matched = matchSourceAnnotation(example, {
+            role: "label",
+            qualifiedName: "",
+            title: label,
+            sourceLineAttr: "",
+          });
           candidates.push({
             node: textEl,
             title: label,

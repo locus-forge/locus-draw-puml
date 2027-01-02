@@ -130,6 +130,78 @@ test("the single-file catalog works without the checkout or network", async (t) 
   await page.locator("#popover-close").click();
   assert.equal(await popover.isHidden(), true);
 
+  // Jump to source / annotation matching: declarations, relations, simple labels, and fail-safe ambiguity
+  const inspectSourceJump = async (slug, selector, method = "click") => {
+    await nav.locator(`a[href="#${slug}"]`).click();
+    await page.waitForFunction((expected) => location.hash === "#" + expected, slug);
+    const target = page.locator(`#stage-canvas ${selector}`).first();
+    if (method === "enter") {
+      await target.focus();
+      await page.keyboard.press("Enter");
+    } else {
+      await target.click();
+    }
+    await popover.waitFor({ state: "visible" });
+    const lines = (await page.locator("#popover-lines").textContent()).trim();
+    const body = (await page.locator("#popover-body").textContent()).trim();
+    const jumpVisible = await page.locator("#popover-jump").isVisible();
+    await page.locator("#popover-copy").click();
+    const copied = await page.evaluate(() => window.copied);
+    let highlighted = "";
+    if (jumpVisible) {
+      await page.locator("#popover-jump").click();
+      highlighted = (await source.locator(".highlight").allTextContents()).join("\n");
+    } else {
+      await page.keyboard.press("Escape");
+    }
+    return { lines, body, jumpVisible, copied, highlighted };
+  };
+
+  // Counterexample 1: C4 context portal declaration (not title) + visitor control
+  const c4Portal = await inspectSourceJump("c4-context", '[data-puml-hit][data-qualified-name="portal"]', "click");
+  assert.equal(c4Portal.jumpVisible, true);
+  assert(c4Portal.highlighted.includes('System(portal, "Permit Portal"'), c4Portal.highlighted);
+  assert(!/^\s*title\b/m.test(c4Portal.highlighted));
+  assert(c4Portal.body.includes("service responsible for issuing permits"), c4Portal.body);
+  assert(c4Portal.copied.includes(`[${c4Portal.lines}]`), c4Portal.copied);
+  const c4Visitor = await inspectSourceJump("c4-context", '[data-puml-hit][data-qualified-name="visitor"]', "enter");
+  assert(c4Visitor.highlighted.includes('Person(visitor, "Visitor"'), c4Visitor.highlighted);
+
+  // Counterexample 2: C4 dynamic participant declaration (not @startuml/title) + message control
+  const dynPortal = await inspectSourceJump("c4-dynamic", '[data-puml-hit][data-qualified-name="portal"]', "click");
+  assert.equal(dynPortal.jumpVisible, true);
+  assert(dynPortal.highlighted.includes('participant "Permit Portal" as portal'), dynPortal.highlighted);
+  assert(!/@startuml|^\s*title\b/m.test(dynPortal.highlighted));
+  assert(dynPortal.body.includes("aliases from the context view"), dynPortal.body);
+  assert(dynPortal.copied.includes(`[${dynPortal.lines}]`), dynPortal.copied);
+  const dynMsg = await inspectSourceJump("c4-dynamic", 'g.message[data-puml-hit][id="msg1"]', "click");
+  assert(dynMsg.highlighted.includes("visitor -> portal : Submit details"), dynMsg.highlighted);
+
+  // Counterexample 3: UML class declaration (not preamble/hide circle) + relation control
+  const umlOrder = await inspectSourceJump("uml-class", '[data-puml-hit][data-qualified-name="Order"]', "enter");
+  assert.equal(umlOrder.jumpVisible, true);
+  assert(umlOrder.highlighted.includes("class Order {"), umlOrder.highlighted);
+  assert(!/@startuml|hide circle|^\s*title\b/m.test(umlOrder.highlighted));
+  assert(umlOrder.body.includes("Give Order a private identifier"), umlOrder.body);
+  assert(umlOrder.copied.includes(`[${umlOrder.lines}]`), umlOrder.copied);
+  const umlExtends = await inspectSourceJump("uml-class", 'g.link[data-puml-hit][id="lnk8"]', "click");
+  assert(umlExtends.highlighted.includes("Order <|-- ExpressOrder : extends"), umlExtends.highlighted);
+
+  // Related cases: dotted C4 qualified name, DOT cluster vs same-named node, simple label, ambiguous repeated label
+  const c4Worker = await inspectSourceJump("c4-component", '[data-puml-hit][data-qualified-name="notifications.worker"] text', "click");
+  assert(c4Worker.highlighted.includes('Container_Boundary(worker, "Notification Worker")'), c4Worker.highlighted);
+  const repairBand = await inspectSourceJump("staged-process", 'g.cluster[data-puml-hit][id="clust2"] text', "click");
+  assert(repairBand.highlighted.includes("subgraph cluster_repair"), repairBand.highlighted);
+  const repairStep = await inspectSourceJump("staged-process", 'g.node[data-puml-hit][id="node11"]', "click");
+  assert(repairStep.highlighted.includes('repair [label="Repair"]'), repairStep.highlighted);
+  const storyBook = await inspectSourceJump("story-map", 'text[data-puml-hit]:has-text("Book")', "click");
+  assert(storyBook.highlighted.includes("<b>Book</b>"), storyBook.highlighted);
+  assert(!/^\s*title\b/m.test(storyBook.highlighted));
+  const ambiguousLane = await inspectSourceJump("swimlane", 'text[data-puml-hit]:has-text("Employee")', "click");
+  assert.equal(ambiguousLane.lines, "");
+  assert.equal(ambiguousLane.jumpVisible, false);
+  if (await techDisclosure.evaluate((el) => el.open)) await techDisclosure.locator("> summary").click();
+
   for (const [parent, detail] of [["c4-context", "c4-dynamic"], ["c4-component", "c4-code"]]) {
     await nav.locator(`a[href="#${parent}"]`).click();
     await page.locator(`#related a[href="#${detail}"]`).click();
