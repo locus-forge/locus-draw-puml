@@ -1173,11 +1173,18 @@
     function trackSpanThroughEdit(prev, next, start, end, lead = 0, trail = 0) {
       if (start < 0 || end <= start || end > prev.length) return null;
       const { p, editEndPrev, delta } = diffEditRange(prev, next);
-      // 1. Edit strictly before the reference block.
-      if (editEndPrev <= start) {
-        const nextStart = start + delta;
+      // 1. Edit strictly before the reference block (including left-boundary insertions sharing a prefix with it).
+      const nextStart = start + delta;
+      const leftBoundaryInsert =
+        delta > 0 &&
+        p === editEndPrev &&
+        next.slice(0, start) === prev.slice(0, start) &&
+        next.slice(nextStart) === prev.slice(start);
+      if (editEndPrev <= start || leftBoundaryInsert) {
+        const alignedEndPrev = Math.min(editEndPrev, start);
+        const alignedP = Math.min(p, alignedEndPrev);
         const leadStart = start - lead;
-        const removedLead = Math.max(0, Math.min(editEndPrev, start) - Math.max(p, leadStart));
+        const removedLead = Math.max(0, alignedEndPrev - Math.max(alignedP, leadStart));
         const nextLead = Math.min(lead - removedLead, countTrailingNewlines(next.slice(0, nextStart)));
         return { start: nextStart, end: end + delta, lead: nextLead, trail };
       }
@@ -1200,18 +1207,26 @@
         }
         return null;
       }
-      // 4. Multi-region edit (e.g. wrapping an unmodified block before and after) where the exact block survived.
+      // 4. Multi-region edit (e.g. wrapping an unmodified block before and after) where the catalog block survived.
       const prevSlice = prev.slice(start, end);
       if (prevSlice.length > 0) {
+        let prevCount = 0;
+        for (let from = 0; ; ) {
+          const hit = prev.indexOf(prevSlice, from);
+          if (hit < 0) break;
+          prevCount += 1;
+          from = hit + 1;
+        }
         let best = -1;
-        let from = 0;
-        while (true) {
+        let nextCount = 0;
+        for (let from = 0; ; ) {
           const hit = next.indexOf(prevSlice, from);
           if (hit < 0) break;
+          nextCount += 1;
           if (best < 0 || Math.abs(hit - start) < Math.abs(best - start)) best = hit;
           from = hit + 1;
         }
-        if (best >= 0) {
+        if (best >= 0 && nextCount >= prevCount) {
           const nextEnd = best + prevSlice.length;
           return {
             start: best,

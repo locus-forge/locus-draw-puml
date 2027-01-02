@@ -1840,5 +1840,114 @@ test("the single-file catalog works without the checkout or network", async (t) 
     await deferCtx.close();
   }
 
+  // Inserting shared-prefix text (e.g. "Risk assessment\n\n") at the left boundary of the tracked reference block
+  // via real typing or insertion must keep tracking the catalog-added block without unchecking or duplicating it,
+  // preserve inner edits/blank lines/copy/diagram switches, and never adopt or delete user-authored duplicate blocks.
+  const refEdgeCtx = await browser.newContext({ offline: true, viewport: { width: 1280, height: 900 } });
+  try {
+    const edgePage = await refEdgeCtx.newPage();
+    edgePage.setDefaultTimeout(4_000);
+    edgePage.on("pageerror", (error) => errors.push(error.message));
+    edgePage.on("request", (request) => {
+      if (/^(file|https?):/.test(request.url()) && !request.url().startsWith(url)) errors.push(request.url());
+    });
+    await edgePage.addInitScript(() => {
+      Object.defineProperty(navigator, "clipboard", {
+        configurable: true,
+        value: { writeText: async (v) => { window.copied = v; } },
+      });
+    });
+    const refHdr = "Reference example from the Locus Draw PUML catalog:\n```plantuml\n";
+    await edgePage.goto(`${url}#uml-class`);
+    await edgePage.waitForFunction(() => document.getElementById("name").textContent === "UML class", null, { timeout: 2_000 });
+    const edgeArea = edgePage.locator("#prompt-area");
+    const edgeToggle = edgePage.locator("#prompt-include-ref");
+
+    const setCaretAtRefStart = async () => {
+      const pos = await edgePage.evaluate((hdr) => {
+        const ta = document.getElementById("prompt-area");
+        const idx = ta.value.lastIndexOf(hdr);
+        if (idx < 0) return -1;
+        ta.focus();
+        ta.setSelectionRange(idx, idx);
+        return idx;
+      }, refHdr);
+      assert(pos > 0, "Expected tracked reference header in #prompt-area");
+      return pos;
+    };
+
+    // 1. Real typing and single-shot insertText for shared-prefix inputs and control ("Note for author\n\n").
+    for (const [mode, extra, expectedAfterUncheck] of [
+      ["insertText", "Risk assessment\n\n", "Instructions\n\nRisk assessment"],
+      ["insertText", "Note for author\n\n", "Instructions\n\nNote for author"],
+      ["insertText", "Reference data\n\n", "Instructions\n\nReference data"],
+      ["insertText", "Reviewer\n", "Instructions\n\nReviewer"],
+      ["insertText", "R", "Instructions\n\nR"],
+      ["type", "Risk assessment\n\n", "Instructions\n\nRisk assessment\n\n"],
+      ["type", "Note for author\n\n", "Instructions\n\nNote for author\n\n"],
+    ]) {
+      await edgeArea.fill("Instructions");
+      if (!await edgeToggle.isChecked()) await edgeToggle.check();
+      await setCaretAtRefStart();
+      if (mode === "type") await edgePage.keyboard.type(extra);
+      else await edgePage.keyboard.insertText(extra);
+      const val = await edgeArea.inputValue();
+      assert.equal(await edgeToggle.isChecked(), true, `${mode}(${JSON.stringify(extra)}) must stay checked`);
+      assert.equal(val.split(refHdr).length - 1, 1, `${mode}(${JSON.stringify(extra)}) must keep 1 reference copy`);
+      await edgeToggle.uncheck();
+      assert.equal(await edgeArea.inputValue(), expectedAfterUncheck);
+      await edgeToggle.check();
+      assert.equal((await edgeArea.inputValue()).split(refHdr).length - 1, 1);
+    }
+
+    // 2. Preserves inner edits across left-boundary insert, uncheck/re-check, Copy prompt, and diagram switch.
+    await edgeArea.fill("Instructions");
+    await edgeToggle.check();
+    const origVal = await edgeArea.inputValue();
+    const editedInner = origVal.replace("class Order {", "class Order {\n  +auditId: UUID");
+    assert.notEqual(editedInner, origVal);
+    await edgeArea.fill(editedInner);
+    assert.equal(await edgeToggle.isChecked(), true);
+    await setCaretAtRefStart();
+    await edgePage.keyboard.insertText("Risk assessment\n\n");
+    assert.equal(await edgeToggle.isChecked(), true);
+    const withRiskAndEdit = await edgeArea.inputValue();
+    assert(withRiskAndEdit.includes("+auditId: UUID") && withRiskAndEdit.includes("Risk assessment"));
+    await edgePage.locator("#copy-prompt").click();
+    assert.equal(await edgePage.evaluate(() => window.copied), withRiskAndEdit);
+    await edgeToggle.uncheck();
+    assert.equal(await edgeArea.inputValue(), "Instructions\n\nRisk assessment");
+    await edgeToggle.check();
+    assert.equal(await edgeArea.inputValue(), withRiskAndEdit);
+    await edgePage.locator('#links a[href="#c4-context"]').click();
+    await edgePage.waitForFunction(() => document.getElementById("name").textContent === "C4 context", null, { timeout: 2_000 });
+    await edgePage.locator('#links a[href="#uml-class"]').click();
+    await edgePage.waitForFunction(() => document.getElementById("name").textContent === "UML class", null, { timeout: 2_000 });
+    assert.equal(await edgeToggle.isChecked(), true);
+    assert.equal(await edgeArea.inputValue(), withRiskAndEdit);
+
+    // 3. User-authored duplicate pasted before the tracked block is never adopted or deleted;
+    // deleting the catalog block while a user duplicate remains auto-unchecks instead of adopting the user's copy.
+    await edgeArea.fill("Instructions");
+    await edgeToggle.check();
+    const singleRefPrompt = await edgeArea.inputValue();
+    const refBlock = singleRefPrompt.slice(singleRefPrompt.indexOf(refHdr));
+    await setCaretAtRefStart();
+    await edgePage.keyboard.insertText(refBlock + "\n\n");
+    assert.equal(await edgeToggle.isChecked(), true);
+    assert.equal((await edgeArea.inputValue()).split(refHdr).length - 1, 2);
+    await edgeToggle.uncheck();
+    // Unchecking removes only the catalog-added block, keeping the user-pasted duplicate intact.
+    assert.equal(await edgeArea.inputValue(), "Instructions\n\n" + refBlock);
+    await edgeToggle.check();
+    assert.equal((await edgeArea.inputValue()).split(refHdr).length - 1, 2);
+    // Manually deleting the catalog-added second block leaves only the user's copy and auto-unchecks.
+    await edgeArea.fill("Instructions\n\n" + refBlock);
+    assert.equal(await edgeToggle.isChecked(), false);
+    assert.equal(await edgeArea.inputValue(), "Instructions\n\n" + refBlock);
+  } finally {
+    await refEdgeCtx.close();
+  }
+
   assert.deepEqual(errors, []);
 });
