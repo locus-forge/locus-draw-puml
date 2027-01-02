@@ -1648,7 +1648,7 @@
       popover.style.top = Math.round(Math.max(8, Math.min(top, maxT))) + "px";
     }
 
-    function openPopover(hitId, triggerEl) {
+    function openPopover(hitId, triggerEl, { focusPopover = false } = {}) {
       const info = hitRegistry.get(hitId);
       if (!info) return;
       for (const el of stageCanvas.querySelectorAll("[data-puml-hit].puml-active")) {
@@ -1672,7 +1672,13 @@
       const jumpBtn = byId("popover-jump");
       jumpBtn.hidden = !info.range;
       popover.hidden = false;
+      popover.scrollTop = 0;
       positionPopover(triggerEl);
+      if (focusPopover) {
+        const initialFocus = !jumpBtn.hidden ? jumpBtn : byId("popover-copy");
+        initialFocus.focus({ preventScroll: true });
+        initialFocus.scrollIntoView({ block: "nearest", inline: "nearest" });
+      }
     }
 
     function expandEndpointIds(rawId) {
@@ -1811,7 +1817,7 @@
         item.node.addEventListener("keydown", (event) => {
           if (event.key === "Enter" || event.key === " ") {
             event.preventDefault();
-            openPopover(id, item.node);
+            openPopover(id, item.node, { focusPopover: true });
           }
         });
       }

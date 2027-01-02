@@ -202,6 +202,102 @@ test("the single-file catalog works without the checkout or network", async (t) 
   assert.equal(ambiguousLane.jumpVisible, false);
   if (await techDisclosure.evaluate((el) => el.open)) await techDisclosure.locator("> summary").click();
 
+  // Keyboard-only popover flow: constant O(1) focus to commands without focus trap or mouse-click change
+  await nav.locator('a[href="#roadmap-tree"]').click();
+  await page.waitForFunction(() => location.hash === "#roadmap-tree");
+  const firstRoadmapHit = page.locator("#stage-canvas [data-puml-hit]").first();
+  const firstRoadmapId = await firstRoadmapHit.getAttribute("data-puml-hit");
+  await firstRoadmapHit.focus();
+  await page.keyboard.press("Enter");
+  await popover.waitFor({ state: "visible" });
+  assert.equal(await page.evaluate(() => document.activeElement?.id), "popover-jump");
+  await page.keyboard.press("Tab");
+  assert.equal(await page.evaluate(() => document.activeElement?.id), "popover-copy");
+  await page.keyboard.press("Tab");
+  assert.equal(await page.evaluate(() => document.activeElement?.id), "prompt-include-ref");
+  await page.keyboard.press("Escape");
+  assert.equal(await popover.isHidden(), true);
+  assert.equal(await page.evaluate(() => document.activeElement?.getAttribute?.("data-puml-hit")), firstRoadmapId);
+
+  // Keyboard Space on matched UML entity -> no stray activation, Shift+Tab Close returns focus, Enter Jump focuses #source
+  await nav.locator('a[href="#uml-class"]').click();
+  await page.waitForFunction(() => location.hash === "#uml-class");
+  const orderEl = page.locator('#stage-canvas [data-puml-hit][data-qualified-name="Order"]').first();
+  const orderHitId = await orderEl.getAttribute("data-puml-hit");
+  await orderEl.focus();
+  await page.keyboard.press(" ");
+  await popover.waitFor({ state: "visible" });
+  assert.equal(await page.evaluate(() => document.activeElement?.id), "popover-jump");
+  await page.keyboard.press("Shift+Tab");
+  assert.equal(await page.evaluate(() => document.activeElement?.id), "popover-close");
+  await page.keyboard.press("Enter");
+  assert.equal(await popover.isHidden(), true);
+  assert.equal(await page.evaluate(() => document.activeElement?.getAttribute?.("data-puml-hit")), orderHitId);
+  await page.keyboard.press("Tab");
+  assert.equal(await page.evaluate(() => document.activeElement?.getAttribute?.("data-qualified-name")), "ExpressOrder");
+  await orderEl.focus();
+  await page.keyboard.press(" ");
+  await popover.waitFor({ state: "visible" });
+  assert.equal(await page.evaluate(() => document.activeElement?.id), "popover-jump");
+  await page.keyboard.press("Enter");
+  assert.equal(await popover.isHidden(), true);
+  assert.equal(await techDisclosure.evaluate((el) => el.open), true);
+  assert.equal(await page.evaluate(() => document.activeElement?.id), "source");
+  assert((await source.locator(".highlight").allTextContents()).join("\n").includes("class Order {"));
+  if (await techDisclosure.evaluate((el) => el.open)) await techDisclosure.locator("> summary").click();
+
+  // Keyboard Enter/Space on unmatched ambiguous label (swimlane Employee) focuses Copy note directly and copies note
+  await nav.locator('a[href="#swimlane"]').click();
+  await page.waitForFunction(() => location.hash === "#swimlane");
+  const empEl = page.locator('#stage-canvas text[data-puml-hit]:has-text("Employee")').first();
+  await empEl.focus();
+  await page.keyboard.press("Enter");
+  await popover.waitFor({ state: "visible" });
+  assert.equal(await page.locator("#popover-jump").isVisible(), false);
+  assert.equal(await page.evaluate(() => document.activeElement?.id), "popover-copy");
+  await page.keyboard.press("Enter");
+  assert((await page.evaluate(() => window.copied)).startsWith("Employee (Label):"));
+  await page.keyboard.press("Escape");
+  assert.equal(await popover.isHidden(), true);
+
+  // Mouse click keeps focus outside the popover (unchanged mouse behavior)
+  await nav.locator('a[href="#c4-context"]').click();
+  await page.waitForFunction(() => location.hash === "#c4-context");
+  await page.locator('#stage-canvas [data-puml-hit][data-qualified-name="portal"]').first().click();
+  await popover.waitFor({ state: "visible" });
+  assert.equal(await page.evaluate(() => document.getElementById("popover").contains(document.activeElement)), false);
+  await page.locator("#name").click();
+  assert.equal(await popover.isHidden(), true);
+
+  // Narrow & short viewport with long scrollable popover keeps focused primary command visible inside both popover and window
+  const prevViewport = page.viewportSize();
+  await page.setViewportSize({ width: 360, height: 480 });
+  await page.goto(url + "#wardley");
+  await page.getByRole("heading", { name: "Wardley map", exact: true }).waitFor();
+  const wardleyNode = page.locator('#stage-canvas g.node[data-puml-hit][id="node1"]').first();
+  await wardleyNode.focus();
+  await page.keyboard.press("Enter");
+  await popover.waitFor({ state: "visible" });
+  const narrowFocusVis = await page.evaluate(() => {
+    const pop = document.getElementById("popover");
+    const btn = document.activeElement;
+    const pr = pop.getBoundingClientRect();
+    const br = btn.getBoundingClientRect();
+    return {
+      activeId: btn?.id || "",
+      scrollable: pop.scrollHeight > pop.clientHeight,
+      inPopover: br.top >= pr.top - 1 && br.bottom <= pr.bottom + 1 && br.left >= pr.left - 1 && br.right <= pr.right + 1,
+      inWindow: br.top >= -1 && br.bottom <= window.innerHeight + 1 && br.left >= -1 && br.right <= window.innerWidth + 1,
+    };
+  });
+  assert.equal(narrowFocusVis.activeId, "popover-jump");
+  assert.equal(narrowFocusVis.scrollable, true);
+  assert.equal(narrowFocusVis.inPopover, true);
+  assert.equal(narrowFocusVis.inWindow, true);
+  await page.keyboard.press("Escape");
+  if (prevViewport) await page.setViewportSize(prevViewport);
+  await page.locator("#directory[open]").waitFor();
+
   for (const [parent, detail] of [["c4-context", "c4-dynamic"], ["c4-component", "c4-code"]]) {
     await nav.locator(`a[href="#${parent}"]`).click();
     await page.locator(`#related a[href="#${detail}"]`).click();
