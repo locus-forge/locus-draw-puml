@@ -4641,9 +4641,10 @@
       clearFilters();
       applyFilters(active?.slug);
     });
-    byId("empty-reset").addEventListener("click", () => {
+    byId("empty-reset").addEventListener("click", (event) => {
       clearFilters();
       applyFilters();
+      if (event.detail === 0) query.focus();
     });
     window.addEventListener("hashchange", () => openExample(decodeHash(location.hash)));
     document.addEventListener("click", (event) => {
