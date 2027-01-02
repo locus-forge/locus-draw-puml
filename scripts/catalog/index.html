@@ -1085,6 +1085,22 @@
     byId("count").textContent = examples.length + " PlantUML diagrams · " + families.size + " families";
 
     let compact;
+    let pendingDirectoryReveal = false;
+
+    function scrollActiveIntoDirectory() {
+      if (!active || !directory.open) return false;
+      const link = links.get(active.slug);
+      if (!link || link.hidden) return false;
+      const navRect = nav.getBoundingClientRect();
+      const linkRect = link.getBoundingClientRect();
+      if (!nav.clientHeight || !navRect.height || !linkRect.height) return false;
+      const viewTop = navRect.top + nav.clientTop;
+      const viewBottom = viewTop + nav.clientHeight;
+      if (linkRect.top >= viewTop - 0.5 && linkRect.bottom <= viewBottom + 0.5) return true;
+      nav.scrollTop = Math.max(0, nav.scrollTop + (linkRect.top - viewTop) - 32);
+      return true;
+    }
+
     function syncDirectory() {
       const stack = getComputedStyle(directory).position === "static";
       if (stack !== compact) {
@@ -1093,10 +1109,21 @@
           focusedLink.scrollIntoView({ block: "nearest", inline: "nearest" });
         } else {
           directory.open = !stack;
+          if (!stack && pendingDirectoryReveal && !nav.contains(document.activeElement) && scrollActiveIntoDirectory()) {
+            pendingDirectoryReveal = false;
+          }
         }
         compact = stack;
       }
     }
+    directory.addEventListener("toggle", () => {
+      if (!directory.open || !pendingDirectoryReveal) return;
+      if (nav.contains(document.activeElement)) {
+        pendingDirectoryReveal = false;
+        return;
+      }
+      if (scrollActiveIntoDirectory()) pendingDirectoryReveal = false;
+    });
     syncDirectory();
     new ResizeObserver(syncDirectory).observe(document.body);
 
@@ -2078,11 +2105,7 @@
         || matches[0];
       display(selected);
       nav.scrollTop = 0;
-      if (selected && directory.open) {
-        const link = links.get(selected.slug);
-        const offset = link.getBoundingClientRect().top - nav.getBoundingClientRect().top;
-        if (offset + link.offsetHeight > nav.clientHeight) nav.scrollTop = offset - 32;
-      }
+      pendingDirectoryReveal = Boolean(selected) && !scrollActiveIntoDirectory();
     }
 
     function decodeHash(hash) {
@@ -2100,8 +2123,8 @@
 
     function openExample(slug) {
       if (links.get(slug)?.hidden) clearFilters();
-      filter(slug);
       if (compact) directory.open = false;
+      filter(slug);
       byId("name").focus({ preventScroll: true });
       byId("name").scrollIntoView({ block: "nearest" });
     }

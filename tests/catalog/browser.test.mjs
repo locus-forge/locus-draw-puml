@@ -2054,5 +2054,216 @@ test("the single-file catalog works without the checkout or network", async (t) 
     await refEdgeCtx.close();
   }
 
+  // Mobile 390x844: first reveal of a closed #directory after selecting an example (direct entry or Back)
+  // scrolls only #links to reveal the active item and neighbor without moving window.scrollY or stealing focus
+  // from <summary>, preserves manual #links scroll on close/reopen of the same example, handles deferred toggle
+  // races with close and mode changes, and keeps start-of-list and desktop behavior intact.
+  const mobileDirCtx = await browser.newContext({
+    offline: true,
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+  });
+  try {
+    const mPage = await mobileDirCtx.newPage();
+    mPage.setDefaultTimeout(4_000);
+    mPage.on("pageerror", (error) => errors.push(error.message));
+    mPage.on("request", (request) => {
+      if (/^(file|https?):/.test(request.url()) && !request.url().startsWith(url)) errors.push(request.url());
+    });
+    const waitFrames = () => mPage.evaluate(
+      () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+    );
+    const inspectReveal = (expectedSlug, neighborSlug) => mPage.evaluate(({ slug, neighbor }) => {
+      const dir = document.getElementById("directory");
+      const list = document.getElementById("links");
+      const nr = list.getBoundingClientRect();
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const measureLink = (el) => {
+        if (!el) return null;
+        const r = el.getBoundingClientRect();
+        const top = Math.max(r.top, nr.top, 0);
+        const bottom = Math.min(r.bottom, nr.bottom, vh);
+        const left = Math.max(r.left, nr.left, 0);
+        const right = Math.min(r.right, nr.right, vw);
+        const visW = Math.max(0, right - left);
+        const visH = Math.max(0, bottom - top);
+        const cx = (left + right) / 2;
+        const cy = (top + bottom) / 2;
+        const hit = visW > 0 && visH > 0 ? document.elementFromPoint(cx, cy) : null;
+        return {
+          href: el.getAttribute("href"),
+          inNav: r.height > 0 && r.top >= nr.top - 0.5 && r.bottom <= nr.bottom + 0.5,
+          inNavAndViewport: r.height > 0 && visH >= r.height - 1 && visW > 0,
+          hitMatches: Boolean(hit && (hit === el || el.contains(hit))),
+        };
+      };
+      return {
+        open: dir.open,
+        navScrollTop: Math.round(list.scrollTop),
+        windowScrollY: Math.round(window.scrollY),
+        activeTag: document.activeElement?.tagName || "",
+        current: measureLink(list.querySelector(`a[href="#${slug}"][aria-current="true"]`)),
+        neighbor: measureLink(list.querySelector(`a[href="#${neighbor}"]`)),
+      };
+    }, { slug: expectedSlug, neighbor: neighborSlug });
+
+    const mSummary = mPage.locator("#directory > summary");
+
+    // 1. Direct entry to late example (#wardley) via touch tap + manual scroll preservation on close/reopen.
+    await mPage.goto(`${url}#wardley`);
+    await mPage.waitForFunction(() => document.getElementById("name").textContent === "Wardley map", null, { timeout: 2_000 });
+    assert.equal(await mPage.evaluate(() => document.getElementById("directory").open), false);
+    const touchDraft = "Mobile touch draft on Wardley";
+    await mPage.locator("#prompt-area").fill(touchDraft);
+    await mSummary.scrollIntoViewIfNeeded();
+    const scrollYBeforeTap = await mPage.evaluate(() => Math.round(window.scrollY));
+    await mSummary.tap();
+    await mPage.locator("#directory[open]").waitFor();
+    await waitFrames();
+    const afterTouchOpen = await inspectReveal("wardley", "venn");
+    assert.equal(afterTouchOpen.open, true);
+    assert.equal(afterTouchOpen.activeTag, "SUMMARY");
+    assert.equal(afterTouchOpen.windowScrollY, scrollYBeforeTap);
+    assert.equal(afterTouchOpen.current?.inNav, true, "touch direct entry: #wardley must be inside #links");
+    assert.equal(afterTouchOpen.current?.inNavAndViewport, true, "touch direct entry: #wardley must be visible in viewport");
+    assert.equal(afterTouchOpen.current?.hitMatches, true, "touch direct entry: #wardley must pass hit-test before Tab");
+    assert.equal(afterTouchOpen.neighbor?.inNavAndViewport, true, "touch direct entry: neighbor #venn must be visible");
+    assert.equal(afterTouchOpen.neighbor?.hitMatches, true, "touch direct entry: neighbor #venn must pass hit-test");
+    assert.equal(await mPage.locator("#prompt-area").inputValue(), touchDraft);
+
+    // Manual scroll on same example survives close -> reopen without resetting #links or page scroll.
+    const manualScrollTop = await mPage.evaluate(() => {
+      const list = document.getElementById("links");
+      list.scrollTop = 600;
+      return Math.round(list.scrollTop);
+    });
+    assert.equal(manualScrollTop, 600);
+    await mSummary.tap();
+    await mPage.locator("#directory:not([open])").waitFor();
+    await waitFrames();
+    const scrollYBeforeReopen = await mPage.evaluate(() => Math.round(window.scrollY));
+    await mSummary.tap();
+    await mPage.locator("#directory[open]").waitFor();
+    await waitFrames();
+    const afterSameReopen = await mPage.evaluate(() => ({
+      scrollTop: Math.round(document.getElementById("links").scrollTop),
+      scrollY: Math.round(window.scrollY),
+      activeTag: document.activeElement?.tagName || "",
+    }));
+    assert.deepEqual(afterSameReopen, { scrollTop: 600, scrollY: scrollYBeforeReopen, activeTag: "SUMMARY" });
+    assert.equal(await mPage.locator("#prompt-area").inputValue(), touchDraft);
+
+    // 2. Direct entry to #wardley via keyboard Enter, immediate neighbor tap (#venn), and Back to #wardley.
+    await mPage.goto("about:blank");
+    await mPage.goto(`${url}#wardley`);
+    await mPage.waitForFunction(() => document.getElementById("name").textContent === "Wardley map", null, { timeout: 2_000 });
+    const kbDraft = "Mobile keyboard draft on Wardley";
+    await mPage.locator("#prompt-area").fill(kbDraft);
+    await mSummary.scrollIntoViewIfNeeded();
+    await mSummary.focus();
+    const scrollYBeforeEnter = await mPage.evaluate(() => Math.round(window.scrollY));
+    await mPage.keyboard.press("Enter");
+    await mPage.locator("#directory[open]").waitFor();
+    await waitFrames();
+    const afterKbOpen = await inspectReveal("wardley", "venn");
+    assert.equal(afterKbOpen.activeTag, "SUMMARY");
+    assert.equal(afterKbOpen.windowScrollY, scrollYBeforeEnter);
+    assert.equal(afterKbOpen.current?.inNavAndViewport, true);
+    assert.equal(afterKbOpen.current?.hitMatches, true);
+    assert.equal(afterKbOpen.neighbor?.inNavAndViewport, true);
+    assert.equal(afterKbOpen.neighbor?.hitMatches, true);
+    assert.equal(await mPage.locator("#prompt-area").inputValue(), kbDraft);
+
+    // Select neighbor #venn directly, then navigate Back to #wardley while #directory is closed.
+    await mPage.locator('#links a[href="#venn"]').tap();
+    await mPage.waitForFunction(() => document.getElementById("name").textContent === "Venn diagram", null, { timeout: 2_000 });
+    assert.equal(await mPage.evaluate(() => document.getElementById("directory").open), false);
+    await mPage.goBack({ timeout: 2_000 });
+    await mPage.waitForFunction(() => document.getElementById("name").textContent === "Wardley map", null, { timeout: 2_000 });
+    assert.equal(await mPage.evaluate(() => document.getElementById("directory").open), false);
+    assert.equal(await mPage.locator("#prompt-area").inputValue(), kbDraft);
+    await mSummary.scrollIntoViewIfNeeded();
+    const scrollYBeforeBackOpen = await mPage.evaluate(() => Math.round(window.scrollY));
+    await mSummary.tap();
+    await mPage.locator("#directory[open]").waitFor();
+    await waitFrames();
+    const afterBackOpen = await inspectReveal("wardley", "venn");
+    assert.equal(afterBackOpen.activeTag, "SUMMARY");
+    assert.equal(afterBackOpen.windowScrollY, scrollYBeforeBackOpen);
+    assert.equal(afterBackOpen.current?.inNavAndViewport, true);
+    assert.equal(afterBackOpen.current?.hitMatches, true);
+    assert.equal(afterBackOpen.neighbor?.inNavAndViewport, true);
+    assert.equal(afterBackOpen.neighbor?.hitMatches, true);
+    assert.equal(await mPage.locator("#prompt-area").inputValue(), kbDraft);
+
+    // 3. Control: start-of-list (#c4-context) keeps scrollTop = 0 and preserves manual scroll on reopen.
+    await mPage.goto("about:blank");
+    await mPage.goto(`${url}#c4-context`);
+    await mPage.waitForFunction(() => document.getElementById("name").textContent === "C4 context", null, { timeout: 2_000 });
+    await mSummary.scrollIntoViewIfNeeded();
+    const scrollYBeforeC4 = await mPage.evaluate(() => Math.round(window.scrollY));
+    await mSummary.tap();
+    await mPage.locator("#directory[open]").waitFor();
+    await waitFrames();
+    const afterC4Open = await inspectReveal("c4-context", "c4-container");
+    assert.equal(afterC4Open.navScrollTop, 0);
+    assert.equal(afterC4Open.activeTag, "SUMMARY");
+    assert.equal(afterC4Open.windowScrollY, scrollYBeforeC4);
+    assert.equal(afterC4Open.current?.inNavAndViewport, true);
+    assert.equal(afterC4Open.current?.hitMatches, true);
+    assert.equal(afterC4Open.neighbor?.inNavAndViewport, true);
+    assert.equal(afterC4Open.neighbor?.hitMatches, true);
+    await mPage.evaluate(() => { document.getElementById("links").scrollTop = 900; });
+    await mSummary.tap();
+    await mPage.locator("#directory:not([open])").waitFor();
+    await waitFrames();
+    await mSummary.tap();
+    await mPage.locator("#directory[open]").waitFor();
+    await waitFrames();
+    assert.equal(await mPage.evaluate(() => Math.round(document.getElementById("links").scrollTop)), 900);
+
+    // 4. Deferred toggle race with rapid close and compact -> desktop mode switch preserves reveal semantics.
+    await mPage.goto("about:blank");
+    await mPage.goto(`${url}#wardley`);
+    await mPage.waitForFunction(() => document.getElementById("name").textContent === "Wardley map", null, { timeout: 2_000 });
+    await mPage.evaluate(() => {
+      const dir = document.getElementById("directory");
+      dir.open = true;
+      dir.open = false;
+    });
+    await waitFrames();
+    assert.equal(await mPage.evaluate(() => document.getElementById("directory").open), false);
+    await mSummary.scrollIntoViewIfNeeded();
+    await mSummary.tap();
+    await mPage.locator("#directory[open]").waitFor();
+    await waitFrames();
+    const afterRaceOpen = await inspectReveal("wardley", "venn");
+    assert.equal(afterRaceOpen.current?.inNavAndViewport, true);
+    assert.equal(afterRaceOpen.current?.hitMatches, true);
+
+    // Compact (closed #wardley) -> desktop resize opens #directory with #wardley inside #links,
+    // and desktop manual scroll survives close -> reopen.
+    await mPage.goto("about:blank");
+    await mPage.goto(`${url}#wardley`);
+    await mPage.waitForFunction(() => document.getElementById("name").textContent === "Wardley map", null, { timeout: 2_000 });
+    await mPage.setViewportSize({ width: 1280, height: 900 });
+    await mPage.locator("#directory[open]").waitFor();
+    await waitFrames();
+    const afterDesktopSwitch = await inspectReveal("wardley", "venn");
+    assert.equal(afterDesktopSwitch.current?.inNav, true);
+    assert(afterDesktopSwitch.navScrollTop > 0);
+    await mPage.evaluate(() => { document.getElementById("links").scrollTop = 200; });
+    await mSummary.click();
+    await mPage.locator("#directory:not([open])").waitFor();
+    await waitFrames();
+    await mSummary.click();
+    await mPage.locator("#directory[open]").waitFor();
+    await waitFrames();
+    assert.equal(await mPage.evaluate(() => Math.round(document.getElementById("links").scrollTop)), 200);
+  } finally {
+    await mobileDirCtx.close();
+  }
+
   assert.deepEqual(errors, []);
 });
