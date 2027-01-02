@@ -1679,5 +1679,166 @@ test("the single-file catalog works without the checkout or network", async (t) 
     await ctrlCtx.close();
   }
 
+  // Delayed clipboard rejection while #viewer or #instructions is open must defer #manual until that
+  // dialog closes, then offer the text once only if the example, prompt, and copy operation remain current.
+  const deferCtx = await browser.newContext({ offline: true, viewport: { width: 1280, height: 900 } });
+  try {
+    const deferPage = await deferCtx.newPage();
+    deferPage.setDefaultTimeout(4_000);
+    deferPage.on("pageerror", (error) => errors.push(error.message));
+    deferPage.on("request", (request) => {
+      if (/^(file|https?):/.test(request.url()) && !request.url().startsWith(url)) errors.push(request.url());
+    });
+    await deferPage.addInitScript(() => {
+      window.__clipQueue = [];
+      Object.defineProperty(navigator, "clipboard", {
+        configurable: true,
+        value: {
+          writeText: (value) => new Promise((res, rej) => { window.__clipQueue.push({ value, res, rej }); }),
+        },
+      });
+    });
+    const settleNextClip = async (outcome) => {
+      await deferPage.evaluate((kind) => {
+        const req = window.__clipQueue.shift();
+        if (!req) throw new Error("Missing queued clipboard request");
+        if (kind === "reject") req.rej(new Error("Delayed rejection"));
+        else req.res();
+      }, outcome);
+      await deferPage.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+    };
+    const closeDialogByEscape = async (dialogId) => {
+      const armed = await deferPage.evaluate((id) => {
+        const d = document.getElementById(id);
+        if (!d || !d.open) return false;
+        window.__dialogClosed = false;
+        d.addEventListener("close", () => { window.__dialogClosed = true; }, { once: true });
+        return true;
+      }, dialogId);
+      assert.equal(armed, true, `#${dialogId} must be open before Escape`);
+      await deferPage.keyboard.press("Escape");
+      await deferPage.waitForFunction(() => window.__dialogClosed === true, null, { timeout: 2_000 });
+      await deferPage.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+    };
+    const readModalState = () => deferPage.evaluate(() => {
+      const field = document.getElementById("manual-text");
+      const activeEl = document.activeElement;
+      return {
+        openDialogs: [...document.querySelectorAll("dialog[open]")].map((d) => d.id),
+        activeId: activeEl?.id || "",
+        activeDialogId: activeEl?.closest?.("dialog")?.id || "",
+        manualText: field.value,
+        fullSelected: document.getElementById("manual").open && field.selectionStart === 0 && field.selectionEnd === field.value.length,
+      };
+    });
+
+    const deferDraft = "Deferred manual copy draft on UML class";
+    await deferPage.goto(`${url}#uml-class`);
+    await deferPage.waitForFunction(() => document.getElementById("name").textContent === "UML class", null, { timeout: 2_000 });
+    await deferPage.locator("#prompt-area").fill(deferDraft);
+
+    // 1. Rejection while #viewer is open defers #manual until #viewer closes, offers it once, and Escape returns to #zoom.
+    await deferPage.locator("#copy-prompt").click();
+    await deferPage.waitForFunction(() => window.__clipQueue.length === 1, null, { timeout: 2_000 });
+    await deferPage.locator("#zoom").click();
+    await deferPage.waitForFunction(() => document.getElementById("viewer").open === true, null, { timeout: 2_000 });
+    await settleNextClip("reject");
+    const whileViewerOpen = await readModalState();
+    assert.deepEqual({ openDialogs: whileViewerOpen.openDialogs, activeDialogId: whileViewerOpen.activeDialogId },
+      { openDialogs: ["viewer"], activeDialogId: "viewer" });
+    await closeDialogByEscape("viewer");
+    const afterViewerClosed = await readModalState();
+    assert.deepEqual(afterViewerClosed, {
+      openDialogs: ["manual"],
+      activeId: "manual-text",
+      activeDialogId: "manual",
+      manualText: deferDraft,
+      fullSelected: true,
+    });
+    await closeDialogByEscape("manual");
+    assert.deepEqual(await deferPage.evaluate(() => ({
+      openDialogs: [...document.querySelectorAll("dialog[open]")].map((d) => d.id),
+      activeId: document.activeElement?.id || "",
+    })), { openDialogs: [], activeId: "zoom" });
+    // Re-opening and closing #viewer must not re-open #manual a second time.
+    await deferPage.locator("#zoom").click();
+    await deferPage.waitForFunction(() => document.getElementById("viewer").open === true, null, { timeout: 2_000 });
+    await closeDialogByEscape("viewer");
+    assert.deepEqual(await deferPage.evaluate(() => ({
+      openDialogs: [...document.querySelectorAll("dialog[open]")].map((d) => d.id),
+      activeId: document.activeElement?.id || "",
+    })), { openDialogs: [], activeId: "zoom" });
+
+    // 2. Repeat open/close of #instructions before rejection, then reject on 2nd open -> defers until 2nd close.
+    await deferPage.locator("#copy-prompt").click();
+    await deferPage.waitForFunction(() => window.__clipQueue.length === 1, null, { timeout: 2_000 });
+    await deferPage.locator("#help").click();
+    await deferPage.waitForFunction(() => document.getElementById("instructions").open === true, null, { timeout: 2_000 });
+    await closeDialogByEscape("instructions");
+    assert.deepEqual(await deferPage.evaluate(() => [...document.querySelectorAll("dialog[open]")].map((d) => d.id)), []);
+    await deferPage.locator("#help").click();
+    await deferPage.waitForFunction(() => document.getElementById("instructions").open === true, null, { timeout: 2_000 });
+    await settleNextClip("reject");
+    assert.deepEqual((await readModalState()).openDialogs, ["instructions"]);
+    await closeDialogByEscape("instructions");
+    const afterInstructionsClosed = await readModalState();
+    assert.deepEqual(afterInstructionsClosed, {
+      openDialogs: ["manual"],
+      activeId: "manual-text",
+      activeDialogId: "manual",
+      manualText: deferDraft,
+      fullSelected: true,
+    });
+    await closeDialogByEscape("manual");
+    assert.equal(await deferPage.evaluate(() => document.activeElement?.id), "help");
+
+    // 3. Navigating to another diagram while a deferred rejection is queued drops stale #manual cleanly.
+    await deferPage.locator("#copy-prompt").click();
+    await deferPage.waitForFunction(() => window.__clipQueue.length === 1, null, { timeout: 2_000 });
+    await deferPage.locator("#help").click();
+    await deferPage.waitForFunction(() => document.getElementById("instructions").open === true, null, { timeout: 2_000 });
+    await settleNextClip("reject");
+    await navigateHash(deferPage, "#c4-context");
+    await deferPage.waitForFunction(() => document.getElementById("name").textContent === "C4 context", null, { timeout: 2_000 });
+    await deferPage.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+    assert.deepEqual(await deferPage.evaluate(() => ({
+      openDialogs: [...document.querySelectorAll("dialog[open]")].map((d) => d.id),
+      activeId: document.activeElement?.id || "",
+    })), { openDialogs: [], activeId: "name" });
+    await deferPage.goBack({ timeout: 2_000 });
+    await deferPage.waitForFunction(() => document.getElementById("name").textContent === "UML class", null, { timeout: 2_000 });
+    assert.equal(await deferPage.locator("#prompt-area").inputValue(), deferDraft);
+
+    // 4. Delayed success while #viewer is open opens nothing during or after closing #viewer.
+    await deferPage.locator("#copy-prompt").click();
+    await deferPage.waitForFunction(() => window.__clipQueue.length === 1, null, { timeout: 2_000 });
+    await deferPage.locator("#zoom").click();
+    await deferPage.waitForFunction(() => document.getElementById("viewer").open === true, null, { timeout: 2_000 });
+    await settleNextClip("resolve");
+    assert.deepEqual((await readModalState()).openDialogs, ["viewer"]);
+    await closeDialogByEscape("viewer");
+    assert.deepEqual(await deferPage.evaluate(() => ({
+      openDialogs: [...document.querySelectorAll("dialog[open]")].map((d) => d.id),
+      activeId: document.activeElement?.id || "",
+    })), { openDialogs: [], activeId: "zoom" });
+
+    // 5. Control: rejection while no other dialog is open opens #manual immediately and Escape returns to #copy-prompt.
+    await deferPage.locator("#copy-prompt").focus();
+    await deferPage.keyboard.press("Enter");
+    await deferPage.waitForFunction(() => window.__clipQueue.length === 1, null, { timeout: 2_000 });
+    await settleNextClip("reject");
+    assert.deepEqual(await readModalState(), {
+      openDialogs: ["manual"],
+      activeId: "manual-text",
+      activeDialogId: "manual",
+      manualText: deferDraft,
+      fullSelected: true,
+    });
+    await closeDialogByEscape("manual");
+    assert.equal(await deferPage.evaluate(() => document.activeElement?.id), "copy-prompt");
+  } finally {
+    await deferCtx.close();
+  }
+
   assert.deepEqual(errors, []);
 });
