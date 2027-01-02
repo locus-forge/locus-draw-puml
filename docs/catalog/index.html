@@ -3560,6 +3560,7 @@
     const filters = byId("filters");
     const source = byId("source");
     const stageShell = byId("stage-shell");
+    const stageViewport = byId("stage-viewport");
     const stageCanvas = byId("stage-canvas");
     const stageHint = byId("stage-hint");
     const popover = byId("popover");
@@ -4466,7 +4467,10 @@
     }
     byId("zoom-in").addEventListener("click", () => applyZoom(zoomLevel + 0.25));
     byId("zoom-out").addEventListener("click", () => applyZoom(zoomLevel - 0.25));
-    byId("zoom-reset").addEventListener("click", () => applyZoom(1));
+    byId("zoom-reset").addEventListener("click", () => {
+      applyZoom(1);
+      stageViewport.scrollTo(0, 0);
+    });
 
     // Popover controls and click-outside / Escape dismissal
     byId("popover-close").addEventListener("click", () => closePopover(true));
@@ -4505,6 +4509,7 @@
 
     function display(example) {
       // The gallery reuses the same example object when a reader returns.
+      if (example && active === example) return;
       if (active !== example) exampleVisit += 1;
       if (active) links.get(active.slug).removeAttribute("aria-current");
       active = example;
@@ -4520,6 +4525,7 @@
       byId("stage-title").textContent = name + " · Interactive diagram";
       applyZoom(1);
       wireInteractiveSvg(example);
+      stageViewport.scrollTo(0, 0);
       syncPromptArea();
 
       byId("png").href = preview;
