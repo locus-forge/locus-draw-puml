@@ -1291,5 +1291,156 @@ test("the single-file catalog works without the checkout or network", async (t) 
   await modalPage.waitForFunction(() => location.hash === "#%73equence");
   assert.equal(await modalPage.locator("#prompt-area").inputValue(), unsavedDraft);
 
+  // Closing #manual when its trigger disappeared (hidden #popover-copy or disabled #copy-prompt)
+  // must restore visible focus to #name -> Tab -> #zoom-out, while keeping same-diagram Close
+  // returning focus to the accessible trigger and preserving snapshots/drafts.
+  const navigateHash = async (targetPage, hash) => {
+    await targetPage.evaluate((nextHash) => {
+      window.__hashFired = false;
+      window.addEventListener("hashchange", () => { window.__hashFired = true; }, { once: true });
+      location.hash = nextHash;
+    }, hash);
+    await targetPage.waitForFunction(() => window.__hashFired === true, null, { timeout: 2_000 });
+  };
+  const readFocus = (targetPage) => targetPage.evaluate(() => {
+    const el = document.activeElement;
+    const rect = el?.getBoundingClientRect?.();
+    const style = el instanceof Element ? getComputedStyle(el) : null;
+    const visible = Boolean(
+      el instanceof Element && el !== document.body && el !== document.documentElement
+      && rect && rect.width > 0 && rect.height > 0
+      && style && style.display !== "none" && style.visibility !== "hidden"
+      && !el.closest("[hidden]")
+      && !el.closest("details:not([open]) > :not(summary)")
+    );
+    const inViewport = Boolean(
+      rect && rect.width > 0 && rect.height > 0
+      && rect.bottom > 0 && rect.top < window.innerHeight
+      && rect.right > 0 && rect.left < window.innerWidth
+    );
+    return {
+      id: el?.id || "",
+      ariaLabel: el?.getAttribute?.("aria-label") || "",
+      visible,
+      inViewport,
+      manualOpen: Boolean(document.getElementById("manual")?.open),
+      popoverHidden: Boolean(document.getElementById("popover")?.hidden),
+    };
+  });
+  const dismissManual = async (targetPage, trigger) => {
+    const armed = await targetPage.evaluate(() => {
+      const dialog = document.getElementById("manual");
+      if (!dialog || !dialog.open) return false;
+      window.__manualClosed = false;
+      dialog.addEventListener("close", () => { window.__manualClosed = true; }, { once: true });
+      return true;
+    });
+    assert.equal(armed, true, "#manual must be open before dismissal");
+    await trigger();
+    await targetPage.waitForFunction(() => window.__manualClosed === true, null, { timeout: 2_000 });
+    const state = await readFocus(targetPage);
+    assert.equal(state.manualOpen, false);
+    return state;
+  };
+  const openOrderCopyNote = async (targetPage) => {
+    const orderHit = targetPage.locator('[data-puml-hit][aria-label^="Order ("]').first();
+    await orderHit.focus();
+    await targetPage.keyboard.press("Enter");
+    await targetPage.locator("#popover").waitFor({ state: "visible", timeout: 2_000 });
+    if (await targetPage.evaluate(() => document.activeElement?.id) === "popover-jump") {
+      await targetPage.keyboard.press("Tab");
+    }
+    assert.equal(await targetPage.evaluate(() => document.activeElement?.id), "popover-copy");
+    await targetPage.keyboard.press("Enter");
+    await targetPage.waitForFunction(() => document.getElementById("manual").open === true, null, { timeout: 2_000 });
+  };
+
+  // Desktop: hidden #popover-copy after Back -> Escape restores #name -> Tab -> #zoom-out, keeping draft/snapshot.
+  await modalPage.goto(`${url}#c4-context`);
+  await navigateHash(modalPage, "#uml-class");
+  await modalPage.waitForFunction(() => document.getElementById("name").textContent === "UML class", null, { timeout: 2_000 });
+  const focusDraft = "Keep this UML draft across manual focus restore";
+  await modalPage.locator("#prompt-area").fill(focusDraft);
+  await openOrderCopyNote(modalPage);
+  const noteSnap = await modalPage.locator("#manual-text").inputValue();
+  assert(noteSnap.includes("Order (Entity):"));
+  await modalPage.goBack({ timeout: 2_000 });
+  await modalPage.waitForFunction(() => document.getElementById("name").textContent === "C4 context", null, { timeout: 2_000 });
+  assert.equal(await modalPage.evaluate(() => document.getElementById("manual").open), true);
+  assert.equal(await modalPage.locator("#manual-text").inputValue(), noteSnap);
+  const afterBackEsc = await dismissManual(modalPage, () => modalPage.keyboard.press("Escape"));
+  assert.deepEqual({ id: afterBackEsc.id, visible: afterBackEsc.visible, inViewport: afterBackEsc.inViewport, popoverHidden: afterBackEsc.popoverHidden },
+    { id: "name", visible: true, inViewport: true, popoverHidden: true });
+  await modalPage.keyboard.press("Tab");
+  const afterBackTab = await readFocus(modalPage);
+  assert.deepEqual({ id: afterBackTab.id, visible: afterBackTab.visible }, { id: "zoom-out", visible: true });
+
+  // Desktop: Forward preserves draft; same-example encoded hash + Close click keeps #popover open and returns to #popover-copy.
+  await modalPage.goForward({ timeout: 2_000 });
+  await modalPage.waitForFunction(() => document.getElementById("name").textContent === "UML class", null, { timeout: 2_000 });
+  assert.equal(await modalPage.locator("#prompt-area").inputValue(), focusDraft);
+  await openOrderCopyNote(modalPage);
+  await navigateHash(modalPage, "#%75ml-class");
+  const afterSameClose = await dismissManual(modalPage, () => modalPage.locator("#manual form button").click());
+  assert.deepEqual({ id: afterSameClose.id, visible: afterSameClose.visible, popoverHidden: afterSameClose.popoverHidden },
+    { id: "popover-copy", visible: true, popoverHidden: false });
+  await modalPage.keyboard.press("Escape");
+  const afterPopoverEsc = await readFocus(modalPage);
+  assert.equal(afterPopoverEsc.popoverHidden, true);
+  assert(afterPopoverEsc.ariaLabel.startsWith("Order ("));
+
+  // Desktop: disabled #copy-prompt after Back to blank-prompt diagram -> keyboard Close restores #name -> Tab -> #zoom-out.
+  await modalPage.goto(`${url}#c4-context`);
+  await modalPage.locator("#prompt-area").fill("   ");
+  await navigateHash(modalPage, "#uml-class");
+  await modalPage.waitForFunction(() => document.getElementById("name").textContent === "UML class", null, { timeout: 2_000 });
+  await modalPage.locator("#copy-prompt").focus();
+  await modalPage.keyboard.press("Enter");
+  await modalPage.waitForFunction(() => document.getElementById("manual").open === true, null, { timeout: 2_000 });
+  await modalPage.goBack({ timeout: 2_000 });
+  await modalPage.waitForFunction(() => document.getElementById("name").textContent === "C4 context", null, { timeout: 2_000 });
+  assert.equal(await modalPage.locator("#copy-prompt").isDisabled(), true);
+  const afterDisabledClose = await dismissManual(modalPage, async () => {
+    await modalPage.keyboard.press("Tab");
+    await modalPage.keyboard.press("Enter");
+  });
+  assert.deepEqual({ id: afterDisabledClose.id, visible: afterDisabledClose.visible, inViewport: afterDisabledClose.inViewport },
+    { id: "name", visible: true, inViewport: true });
+  await modalPage.keyboard.press("Tab");
+  const afterDisabledTab = await readFocus(modalPage);
+  assert.deepEqual({ id: afterDisabledTab.id, visible: afterDisabledTab.visible }, { id: "zoom-out", visible: true });
+
+  // Narrow viewport (320x568): Close click on same diagram returns to #popover-copy; Close after Back restores #name -> Tab -> #zoom-out.
+  const narrowModalPage = await browser.newPage({ offline: true, viewport: { width: 320, height: 568 } });
+  t.after(() => narrowModalPage.close());
+  narrowModalPage.setDefaultTimeout(5_000);
+  narrowModalPage.on("pageerror", (error) => errors.push(error.message));
+  narrowModalPage.on("request", (request) => {
+    if (/^(file|https?):/.test(request.url()) && !request.url().startsWith(url)) errors.push(request.url());
+  });
+  await narrowModalPage.addInitScript(() => {
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText: () => Promise.reject(new Error("Blocked narrow modal test")) },
+    });
+  });
+  await narrowModalPage.goto(`${url}#c4-context`);
+  await navigateHash(narrowModalPage, "#uml-class");
+  await narrowModalPage.waitForFunction(() => document.getElementById("name").textContent === "UML class", null, { timeout: 2_000 });
+  await openOrderCopyNote(narrowModalPage);
+  const narrowSameClose = await dismissManual(narrowModalPage, () => narrowModalPage.locator("#manual form button").click());
+  assert.deepEqual({ id: narrowSameClose.id, visible: narrowSameClose.visible, popoverHidden: narrowSameClose.popoverHidden },
+    { id: "popover-copy", visible: true, popoverHidden: false });
+  await narrowModalPage.keyboard.press("Enter");
+  await narrowModalPage.waitForFunction(() => document.getElementById("manual").open === true, null, { timeout: 2_000 });
+  await narrowModalPage.goBack({ timeout: 2_000 });
+  await narrowModalPage.waitForFunction(() => document.getElementById("name").textContent === "C4 context", null, { timeout: 2_000 });
+  assert.equal(await narrowModalPage.evaluate(() => document.getElementById("manual").open), true);
+  const narrowBackClose = await dismissManual(narrowModalPage, () => narrowModalPage.locator("#manual form button").click());
+  assert.deepEqual({ id: narrowBackClose.id, visible: narrowBackClose.visible, inViewport: narrowBackClose.inViewport, popoverHidden: narrowBackClose.popoverHidden },
+    { id: "name", visible: true, inViewport: true, popoverHidden: true });
+  await narrowModalPage.keyboard.press("Tab");
+  const narrowBackTab = await readFocus(narrowModalPage);
+  assert.deepEqual({ id: narrowBackTab.id, visible: narrowBackTab.visible }, { id: "zoom-out", visible: true });
+
   assert.deepEqual(errors, []);
 });
