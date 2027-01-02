@@ -1442,5 +1442,103 @@ test("the single-file catalog works without the checkout or network", async (t) 
   const narrowBackTab = await readFocus(narrowModalPage);
   assert.deepEqual({ id: narrowBackTab.id, visible: narrowBackTab.visible }, { id: "zoom-out", visible: true });
 
+  // Keyboard activation of #empty-reset (via real Tab -> Enter/Space) returns visible focus to #query
+  // without leaking Space into the input, while touch tap does not focus #query (avoiding virtual keyboard)
+  // and regular #reset-filters keeps its existing focus behavior.
+  const emptyResetDraft = "Distinctive UML draft kept across empty-reset";
+  for (const cfg of [
+    { viewport: { width: 1280, height: 900 }, hasTouch: false },
+    { viewport: { width: 320, height: 568 }, hasTouch: true },
+  ]) {
+    const emptyCtx = await browser.newContext({ offline: true, viewport: cfg.viewport, hasTouch: cfg.hasTouch });
+    try {
+      const emptyPage = await emptyCtx.newPage();
+      emptyPage.setDefaultTimeout(4_000);
+      emptyPage.on("pageerror", (error) => errors.push(error.message));
+      emptyPage.on("request", (request) => {
+        if (/^(file|https?):/.test(request.url()) && !request.url().startsWith(url)) errors.push(request.url());
+      });
+      await emptyPage.goto(`${url}#uml-class`);
+      await emptyPage.waitForFunction(() => document.getElementById("name").textContent === "UML class", null, { timeout: 2_000 });
+      await emptyPage.locator("#prompt-area").fill(emptyResetDraft);
+
+      for (const key of ["Enter", " "]) {
+        await emptyPage.locator("#query").fill("no-such-diagram-xyz");
+        await emptyPage.waitForFunction(() => !document.getElementById("empty").hidden, null, { timeout: 2_000 });
+        let reachedEmptyReset = false;
+        for (let i = 0; i < 8; i += 1) {
+          await emptyPage.keyboard.press("Tab");
+          if (await emptyPage.evaluate(() => document.activeElement?.id) === "empty-reset") {
+            reachedEmptyReset = true;
+            break;
+          }
+        }
+        assert.equal(reachedEmptyReset, true, "Tab from #query must reach #empty-reset");
+        await emptyPage.keyboard.press(key);
+        await emptyPage.waitForFunction(() => document.getElementById("empty").hidden === true, null, { timeout: 2_000 });
+        const afterReset = await emptyPage.evaluate(() => {
+          const el = document.activeElement;
+          const rect = el?.getBoundingClientRect?.();
+          const cur = document.querySelector('#links a[aria-current="true"]');
+          return {
+            id: el?.id || "",
+            queryVal: document.getElementById("query").value,
+            inViewport: Boolean(rect && rect.width > 0 && rect.height > 0 && rect.bottom > 0 && rect.top < window.innerHeight),
+            visibleLinks: [...document.querySelectorAll("#links a")].filter((a) => !a.hidden).length,
+            hash: location.hash,
+            curHref: cur?.getAttribute("href") || "",
+            heading: document.getElementById("name").textContent,
+          };
+        });
+        assert.deepEqual(afterReset, {
+          id: "query",
+          queryVal: "",
+          inViewport: true,
+          visibleLinks: examples.length,
+          hash: "#c4-context",
+          curHref: "#c4-context",
+          heading: "C4 context",
+        });
+        await emptyPage.keyboard.press("Tab");
+        assert.equal(await emptyPage.evaluate(() => document.activeElement?.id), "family");
+      }
+
+      if (cfg.hasTouch) {
+        await emptyPage.locator("#query").fill("no-such-diagram-xyz");
+        await emptyPage.waitForFunction(() => !document.getElementById("empty").hidden, null, { timeout: 2_000 });
+        await emptyPage.locator("#empty-reset").tap();
+        await emptyPage.waitForFunction(() => document.getElementById("empty").hidden === true, null, { timeout: 2_000 });
+        const afterTap = await emptyPage.evaluate(() => ({
+          focusedId: document.activeElement?.id || "",
+          visibleLinks: [...document.querySelectorAll("#links a")].filter((a) => !a.hidden).length,
+          hash: location.hash,
+          heading: document.getElementById("name").textContent,
+        }));
+        assert.notEqual(afterTap.focusedId, "query");
+        assert.deepEqual({ visibleLinks: afterTap.visibleLinks, hash: afterTap.hash, heading: afterTap.heading },
+          { visibleLinks: examples.length, hash: "#c4-context", heading: "C4 context" });
+      } else {
+        await emptyPage.locator("#query").fill("no-such-diagram-xyz");
+        await emptyPage.waitForFunction(() => !document.getElementById("empty").hidden, null, { timeout: 2_000 });
+        for (let i = 0; i < 4; i += 1) {
+          await emptyPage.keyboard.press("Tab");
+          if (await emptyPage.evaluate(() => document.activeElement?.id) === "reset-filters") break;
+        }
+        assert.equal(await emptyPage.evaluate(() => document.activeElement?.id), "reset-filters");
+        await emptyPage.keyboard.press("Enter");
+        await emptyPage.waitForFunction(() => document.getElementById("empty").hidden === true, null, { timeout: 2_000 });
+        assert.equal(await emptyPage.evaluate(() => document.activeElement?.id), "reset-filters");
+        await emptyPage.keyboard.press("Tab");
+        assert.equal(await emptyPage.evaluate(() => document.activeElement?.tagName), "SUMMARY");
+      }
+
+      await emptyPage.locator("#query").fill("uml-class");
+      await emptyPage.waitForFunction(() => document.getElementById("name").textContent === "UML class", null, { timeout: 2_000 });
+      assert.equal(await emptyPage.locator("#prompt-area").inputValue(), emptyResetDraft);
+    } finally {
+      await emptyCtx.close();
+    }
+  }
+
   assert.deepEqual(errors, []);
 });
