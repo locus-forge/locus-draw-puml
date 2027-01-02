@@ -1307,7 +1307,7 @@
     });
     promptIncludeRef.addEventListener("change", () => togglePromptReference(promptIncludeRef.checked));
 
-    function showLines(range) {
+    function showLines(range, focusLine) {
       if (!techDisclosure.open) techDisclosure.open = true;
       const [first, last = first] = range.split(/[–-]/).map(Number);
       for (const line of source.children) {
@@ -1315,8 +1315,10 @@
         line.classList.toggle("highlight", number >= first && number <= last);
       }
       source.focus({ preventScroll: true });
-      const targetLine = source.children[first - 1];
-      if (targetLine) targetLine.scrollIntoView({ block: "center", inline: "start" });
+      const anchor = focusLine >= first && focusLine <= last ? focusLine : first;
+      const targetLine = source.children[anchor - 1];
+      if (targetLine) targetLine.scrollIntoView({ block: "center", inline: "nearest" });
+      source.scrollLeft = 0;
     }
 
     function parseLineRange(range) {
@@ -1590,7 +1592,7 @@
         if (score > 0) scored.push({ num, score });
       }
 
-      if (!scored.length) return { range: "", note: "", snippet: "" };
+      if (!scored.length) return { range: "", line: 0, note: "", snippet: "" };
 
       const bestScore = Math.max(...scored.map((item) => item.score));
       const top = scored.filter((item) => item.score === bestScore);
@@ -1611,7 +1613,7 @@
         }
       }
 
-      if (!matchedLine) return { range: "", note: "", snippet: "" };
+      if (!matchedLine) return { range: "", line: 0, note: "", snippet: "" };
 
       const matchedNote = example.notes.find(([range]) => {
         const [first, last] = parseLineRange(range);
@@ -1621,7 +1623,7 @@
       const note = matchedNote ? matchedNote[1].replace(/`([^`]+)`/g, "$1") : "";
       const [first, last] = parseLineRange(range);
       const snippet = srcLines.slice(Math.max(0, first - 1), Math.min(srcLines.length, last)).join("\n").trim();
-      return { range, note, snippet };
+      return { range, line: matchedLine, note, snippet };
     }
 
     function extractTextLines(node) {
@@ -1825,6 +1827,7 @@
           kind,
           description: parts.join(" "),
           range: matched.range,
+          line: matched.line,
           snippet: matched.snippet,
         });
       }
@@ -1849,6 +1852,7 @@
             kind: "Label",
             description: matched.note || `Element in "${example.name}". ${example.use}`,
             range: matched.range,
+            line: matched.line,
             snippet: matched.snippet,
           });
           if (candidates.length >= 24) break;
@@ -1899,8 +1903,9 @@
     byId("popover-jump").addEventListener("click", () => {
       if (activeHit && activeHit.range) {
         const range = activeHit.range;
+        const focusLine = activeHit.line;
         closePopover(false);
-        showLines(range);
+        showLines(range, focusLine);
       }
     });
     byId("popover-copy").addEventListener("click", () => {

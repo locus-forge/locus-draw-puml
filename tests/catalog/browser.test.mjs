@@ -1018,5 +1018,100 @@ test("the single-file catalog works without the checkout or network", async (t) 
     assert.equal(await deepPage.locator("#query").inputValue(), "sequence");
   }
 
+  // Jump to source scrolls to the actual matched line (even at the end of a tall range in narrow/short viewports),
+  // preserves full range highlighting, resets stale #source horizontal scroll, and keeps Walk through the source intact.
+  const jumpPage = await browser.newPage({ offline: true, viewport: { width: 320, height: 320 } });
+  t.after(() => jumpPage.close());
+  jumpPage.setDefaultTimeout(5_000);
+  jumpPage.on("pageerror", (error) => errors.push(error.message));
+  jumpPage.on("request", (request) => {
+    if (/^(file|https?):/.test(request.url()) && !request.url().startsWith(url)) errors.push(request.url());
+  });
+  const readJumpRect = (lineNum) => jumpPage.evaluate((ownLine) => {
+    const src = document.getElementById("source");
+    const line = src.children[ownLine - 1];
+    const sr = src.getBoundingClientRect();
+    const lr = line.getBoundingClientRect();
+    const highlighted = [...src.querySelectorAll(".highlight")].map((el) => Number(el.dataset.number));
+    return {
+      highlighted,
+      insideSource: lr.top >= sr.top - 1 && lr.bottom <= sr.bottom + 1,
+      insideViewport: lr.top >= -1 && lr.bottom <= window.innerHeight + 1,
+      scrollLeft: Math.round(src.scrollLeft),
+      focused: document.activeElement === src,
+    };
+  }, lineNum);
+
+  for (const check of [
+    { slug: "roadmap-tree", matchText: "Update runbooks", ownLine: 40, firstLine: 29, lastLine: 40 },
+    { slug: "wardley", matchSvgTitle: "moveLegend", ownLine: 14, firstLine: 6, lastLine: 14 },
+  ]) {
+    const expectedRange = Array.from({ length: check.lastLine - check.firstLine + 1 }, (_, i) => check.firstLine + i);
+    for (const via of ["click", "keyboard"]) {
+      await jumpPage.goto("about:blank");
+      await jumpPage.goto(`${url}#${check.slug}`);
+      await jumpPage.evaluate(() => {
+        document.getElementById("tech-disclosure").open = true;
+        const src = document.getElementById("source");
+        src.scrollLeft = src.scrollWidth;
+        src.scrollTop = src.scrollHeight;
+      });
+      const idx = await jumpPage.evaluate((c) => {
+        const hits = [...document.querySelectorAll("#stage-canvas [data-puml-hit]")];
+        return hits.findIndex((el) => c.matchSvgTitle
+          ? (el.querySelector(":scope > title")?.textContent?.trim() || "") === c.matchSvgTitle
+          : (el.textContent || "").replace(/\s+/g, " ").trim() === c.matchText);
+      }, check);
+      assert.notEqual(idx, -1, `${check.slug}: target hit not found`);
+      const target = jumpPage.locator("#stage-canvas [data-puml-hit]").nth(idx);
+      if (via === "click") {
+        await target.click();
+        await jumpPage.waitForFunction(() => document.getElementById("popover").hidden === false);
+        await jumpPage.locator("#popover-jump").click();
+      } else {
+        await target.focus();
+        await jumpPage.keyboard.press("Enter");
+        await jumpPage.waitForFunction(() => document.getElementById("popover").hidden === false);
+        await jumpPage.keyboard.press("Enter");
+      }
+      const vis = await readJumpRect(check.ownLine);
+      assert.deepEqual(vis.highlighted, expectedRange, `${check.slug} (${via}): full note range must stay highlighted`);
+      assert.equal(vis.insideSource, true, `${check.slug} (${via}): target line must stay visible inside #source`);
+      assert.equal(vis.insideViewport, true, `${check.slug} (${via}): target line must stay visible inside viewport`);
+      assert.equal(vis.scrollLeft, 0, `${check.slug} (${via}): #source.scrollLeft must reset to 0`);
+      assert.equal(vis.focused, true, `${check.slug} (${via}): #source must receive focus`);
+    }
+  }
+
+  // Walk through the source range button (no focusLine) still highlights the full range and scrolls to its first line.
+  await jumpPage.goto("about:blank");
+  await jumpPage.goto(`${url}#roadmap-tree`);
+  await jumpPage.evaluate(() => {
+    document.getElementById("tech-disclosure").open = true;
+    document.getElementById("walkthrough").open = true;
+    const src = document.getElementById("source");
+    src.scrollLeft = src.scrollWidth;
+    src.scrollTop = src.scrollHeight;
+  });
+  await jumpPage.locator('#notes button[aria-label="Show source lines 29–40"]').click();
+  const walkVis = await readJumpRect(29);
+  assert.equal(walkVis.highlighted[0], 29);
+  assert.equal(walkVis.highlighted[walkVis.highlighted.length - 1], 40);
+  assert.equal(walkVis.insideSource, true);
+  assert.equal(walkVis.insideViewport, true);
+  assert.equal(walkVis.scrollLeft, 0);
+  assert.equal(walkVis.focused, true);
+
+  // Ambiguous swimlane label still hides Jump to source.
+  await jumpPage.goto("about:blank");
+  await jumpPage.goto(`${url}#swimlane`);
+  const empIdx = await jumpPage.evaluate(() =>
+    [...document.querySelectorAll("#stage-canvas [data-puml-hit]")]
+      .findIndex((el) => (el.textContent || "").trim() === "Employee"));
+  assert.notEqual(empIdx, -1);
+  await jumpPage.locator("#stage-canvas [data-puml-hit]").nth(empIdx).click();
+  await jumpPage.waitForFunction(() => document.getElementById("popover").hidden === false);
+  assert.equal(await jumpPage.locator("#popover-jump").isHidden(), true);
+
   assert.deepEqual(errors, []);
 });
