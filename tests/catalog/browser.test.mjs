@@ -138,6 +138,136 @@ test("the single-file catalog works without the checkout or network", async (t) 
     assert(page.url().endsWith("#" + parent));
   }
 
+  // Per-diagram Agent prompt drafts: before/after edits, lookalike headings, inside-block edits,
+  // wrapping/deleting unmodified block, full replacement (including shared prefix), full clear, and card switching
+  await nav.locator('a[href="#c4-dynamic"]').click();
+  await page.getByRole("heading", { name: "C4 Dynamic", exact: true }).waitFor();
+  const promptArea = page.locator("#prompt-area");
+  const includeRef = page.locator("#prompt-include-ref");
+  const beforeNote = "AUTHOR_BEFORE: include retry notes.";
+  const headingLookalike = "Reference example from the Locus Draw PUML catalog:\nAUTHOR_AFTER_LOOKALIKE: keep this line.";
+  const afterNote = "AUTHOR_AFTER_BLOCK: keep footer note.";
+  await promptArea.fill(`${beforeNote}\n${headingLookalike}`);
+  await includeRef.check();
+  let promptVal = await promptArea.inputValue();
+  assert(promptVal.includes(beforeNote) && promptVal.includes(headingLookalike));
+  assert(promptVal.includes("```plantuml") && promptVal.includes("Submit details"));
+  promptVal = promptVal.replace("Submit details", "Submit details [CUSTOM_INSIDE]");
+  await promptArea.fill(promptVal);
+  await promptArea.fill((await promptArea.inputValue()) + "\n" + afterNote);
+  await includeRef.uncheck();
+  const uncheckedVal = await promptArea.inputValue();
+  assert(uncheckedVal.includes(beforeNote));
+  assert(uncheckedVal.includes(headingLookalike));
+  assert(uncheckedVal.includes(afterNote));
+  assert(!uncheckedVal.includes("```plantuml"));
+  await includeRef.check();
+  const recheckedVal = await promptArea.inputValue();
+  assert.equal((recheckedVal.match(/```plantuml/g) || []).length, 1);
+  assert(recheckedVal.includes("Submit details [CUSTOM_INSIDE]"));
+  assert(recheckedVal.includes(beforeNote) && recheckedVal.includes(headingLookalike) && recheckedVal.includes(afterNote));
+  await page.locator("#copy-prompt").click();
+  assert.equal(await page.evaluate(() => window.copied), recheckedVal);
+
+  // Switch to another diagram: drafts and checkbox states stay isolated per diagram
+  await nav.locator('a[href="#c4-context"]').click();
+  await page.getByRole("heading", { name: "C4 context", exact: true }).waitFor();
+  assert.equal(await includeRef.isChecked(), false);
+  assert(!(await promptArea.inputValue()).includes(beforeNote));
+
+  // Wrapping an unmodified reference block before & after, then unchecking removes only the block
+  await promptArea.fill("Original");
+  await includeRef.check();
+  const wrapped = "LEAD_WRAP\n" + (await promptArea.inputValue()) + "\nTAIL_WRAP";
+  await promptArea.fill(wrapped);
+  await includeRef.uncheck();
+  assert.equal(await promptArea.inputValue(), "LEAD_WRAP\nOriginal\nTAIL_WRAP");
+  // Manually deleting the block right after an author line preserves the author line and auto-unchecks
+  await promptArea.fill("Author line");
+  await includeRef.check();
+  await promptArea.fill("Author line");
+  assert.equal(await includeRef.isChecked(), false);
+  assert.equal(await promptArea.inputValue(), "Author line");
+  await includeRef.check();
+  assert((await promptArea.inputValue()).includes("Author line") && (await promptArea.inputValue()).includes("@startuml"));
+  assert.equal(((await promptArea.inputValue()).match(/```plantuml/g) || []).length, 1);
+
+  // Full replacement (disjoint AND shared-prefix) treats input as author draft and never turns it into the reference
+  await promptArea.fill("Entirely new user draft");
+  assert.equal(await includeRef.isChecked(), false);
+  assert.equal(await promptArea.inputValue(), "Entirely new user draft");
+  await includeRef.check();
+  const sharedPrefixBase = "Entirely new user draft";
+  await promptArea.fill(`${sharedPrefixBase}\n\nFresh rewrite without any fence`);
+  assert.equal(await includeRef.isChecked(), false);
+  assert.equal(await promptArea.inputValue(), `${sharedPrefixBase}\n\nFresh rewrite without any fence`);
+  await includeRef.check();
+  assert((await promptArea.inputValue()).includes("Fresh rewrite without any fence"));
+  assert((await promptArea.inputValue()).includes("@startuml"));
+  await includeRef.uncheck();
+  assert.equal(await promptArea.inputValue(), `${sharedPrefixBase}\n\nFresh rewrite without any fence`);
+  // Shared prefix starting with "Reference " on an initially empty draft + fenced full replacements
+  await promptArea.fill("");
+  await includeRef.check();
+  await promptArea.fill("Reference notes for my team");
+  assert.equal(await includeRef.isChecked(), false);
+  assert.equal(await promptArea.inputValue(), "Reference notes for my team");
+  await includeRef.check();
+  assert((await promptArea.inputValue()).includes("Reference notes for my team") && (await promptArea.inputValue()).includes("@startuml"));
+  // Empty draft -> check -> replace with author fenced prompt (shared closing fence suffix)
+  await promptArea.fill("");
+  await includeRef.check();
+  const userFenced = "Create a diagram:\n```plantuml\nUser -> API\n```";
+  await promptArea.fill(userFenced);
+  assert.equal(await includeRef.isChecked(), false);
+  assert.equal(await promptArea.inputValue(), userFenced);
+  await includeRef.check();
+  assert((await promptArea.inputValue()).includes(userFenced) && (await promptArea.inputValue()).includes("Permit Portal"));
+  // Shared prefix + altered heading + fence + trailing footer
+  await promptArea.fill("Original");
+  await includeRef.check();
+  const fencedFooter = "Original\n\nReference notes:\n```plantuml\nA -> B\n```\nKeep my footer!";
+  await promptArea.fill(fencedFooter);
+  assert.equal(await includeRef.isChecked(), false);
+  assert.equal(await promptArea.inputValue(), fencedFooter);
+  // Shared prefix + exact heading + wholesale unrelated body replacement
+  await promptArea.fill("Original");
+  await includeRef.check();
+  const wholesaleBody = "Original\n\nReference example from the Locus Draw PUML catalog:\n```plantuml\nX -> Y\n```";
+  await promptArea.fill(wholesaleBody);
+  assert.equal(await includeRef.isChecked(), false);
+  assert.equal(await promptArea.inputValue(), wholesaleBody);
+  // Unchecked edit crossing saved insertAt appends cleanly at the end instead of prepending or splitting a line
+  await promptArea.fill("Author before");
+  await includeRef.check();
+  await promptArea.fill((await promptArea.inputValue()) + "\nAuthor after");
+  await includeRef.uncheck();
+  await promptArea.fill("Author after");
+  await includeRef.check();
+  assert((await promptArea.inputValue()).startsWith("Author after\n\nReference example"));
+  await includeRef.uncheck();
+  await promptArea.fill("Write a fresh prompt");
+  await includeRef.check();
+  assert((await promptArea.inputValue()).startsWith("Write a fresh prompt\n\nReference example"));
+
+  // Full clear while checked auto-unchecks, preserves "" across card switches, and restores diagram on re-check
+  await promptArea.fill("");
+  assert.equal(await includeRef.isChecked(), false);
+  assert.equal(await promptArea.inputValue(), "");
+  await nav.locator('a[href="#c4-dynamic"]').click();
+  await page.getByRole("heading", { name: "C4 Dynamic", exact: true }).waitFor();
+  assert.equal(await includeRef.isChecked(), true);
+  assert.equal(await promptArea.inputValue(), recheckedVal);
+  await nav.locator('a[href="#c4-context"]').click();
+  await page.getByRole("heading", { name: "C4 context", exact: true }).waitFor();
+  assert.equal(await includeRef.isChecked(), false);
+  assert.equal(await promptArea.inputValue(), "");
+  await includeRef.check();
+  assert((await promptArea.inputValue()).includes("@startuml"));
+  await includeRef.uncheck();
+  assert.equal(await promptArea.inputValue(), "");
+  await page.locator("#name").focus();
+
   await page.keyboard.press("/");
   assert(await query.evaluate((input) => document.activeElement === input));
   await query.fill("reservation");

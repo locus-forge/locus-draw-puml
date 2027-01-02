@@ -19,8 +19,14 @@ native PNG, complete source, a shorter starter and a guide to each line.
 
 1. Search by topic, syntax or label. Press `/` to focus the search field.
    Filter by family or by an opening directive such as `@startgantt`.
-2. Select **Copy Markdown** for a host that accepts complete PlantUML
-   diagrams inside a `plantuml` fence. Use **Copy source** for a raw diagram.
+2. Use **Copy prompt** for an editable agent prompt (check
+   **Include catalog example as reference** to append the full `plantuml`
+   block). For manual use, expand **Source, CLI & technical reference**:
+   - **Copy Markdown** wraps the complete diagram in a `plantuml` fence for
+     Markdown hosts.
+   - **Copy source** copies the raw PlantUML file.
+   - **Minimal starter** → **Copy starter** copies a shorter starting point.
+
    If clipboard access is blocked, copy the selected text in the dialog.
 3. Edit the sample names and relationships. Verify the result in the target
    documentation build. See [Authoring for documentation](../../skills/locus-draw-puml/references/authoring.md)
