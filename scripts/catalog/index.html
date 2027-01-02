@@ -997,6 +997,8 @@
     const promptArea = byId("prompt-area");
     const promptIncludeRef = byId("prompt-include-ref");
     const techDisclosure = byId("tech-disclosure");
+    const viewer = byId("viewer");
+    const instructions = byId("instructions");
     const links = new Map();
     let active;
     let noticeTimer;
@@ -1940,6 +1942,8 @@
     function display(example) {
       // The gallery reuses the same example object when a reader returns.
       if (example && active === example) return;
+      if (viewer.open) viewer.close();
+      if (instructions.open) instructions.close();
       if (active !== example) exampleVisit += 1;
       if (active) links.get(active.slug).removeAttribute("aria-current");
       active = example;
@@ -2137,11 +2141,11 @@
       large.src = active.preview;
       large.alt = active.name + ". " + active.question;
       byId("viewer-name").textContent = active.name;
-      byId("viewer").showModal();
+      viewer.showModal();
     });
     byId("help").addEventListener("click", () => {
       byId("command").textContent = "plantuml -charset UTF-8 -tpng " + (active?.slug || "diagram") + ".puml";
-      byId("instructions").showModal();
+      instructions.showModal();
     });
   </script>
 </body>
