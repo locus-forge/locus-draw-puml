@@ -1113,5 +1113,93 @@ test("the single-file catalog works without the checkout or network", async (t) 
   await jumpPage.waitForFunction(() => document.getElementById("popover").hidden === false);
   assert.equal(await jumpPage.locator("#popover-jump").isHidden(), true);
 
+  // Switching diagrams or clicking Reset zoom resets #stage-viewport scroll to (0, 0) so the diagram opens from its
+  // top/title, while typing a search filter that keeps the current diagram active and step-zooming preserve scroll.
+  const stagePage = await browser.newPage({ offline: true, viewport: { width: 1280, height: 900 } });
+  t.after(() => stagePage.close());
+  stagePage.setDefaultTimeout(5_000);
+  stagePage.on("pageerror", (error) => errors.push(error.message));
+  stagePage.on("request", (request) => {
+    if (/^(file|https?):/.test(request.url()) && !request.url().startsWith(url)) errors.push(request.url());
+  });
+  const waitZoomDone = () => stagePage.evaluate(() => new Promise((done) => {
+    const anims = document.getElementById("stage-canvas").getAnimations();
+    if (anims.length) Promise.allSettled(anims.map((a) => a.finished)).then(() => requestAnimationFrame(done));
+    else requestAnimationFrame(done);
+  }));
+  const zoomMaxAndScroll = async () => {
+    for (let k = 0; k < 5; k += 1) await stagePage.locator("#zoom-in").click();
+    await waitZoomDone();
+    await stagePage.evaluate(() => {
+      const vp = document.getElementById("stage-viewport");
+      vp.scrollTo(vp.scrollWidth, vp.scrollHeight);
+    });
+  };
+  const readStageTop = () => stagePage.evaluate(() => {
+    const vp = document.getElementById("stage-viewport");
+    const vpr = vp.getBoundingClientRect();
+    const title = vp.querySelector("svg g.title")?.getBoundingClientRect();
+    return {
+      top: Math.round(vp.scrollTop),
+      left: Math.round(vp.scrollLeft),
+      zoom: document.getElementById("zoom-reset").textContent,
+      titleVisible: Boolean(title && title.top >= vpr.top - 1 && title.bottom <= vpr.bottom + 1),
+    };
+  });
+
+  // 1. Zoomed/scrolled tall diagram -> another tall diagram via sidebar list resets #stage-viewport to (0, 0).
+  await stagePage.goto(`${url}#c4-component`);
+  await zoomMaxAndScroll();
+  assert(await stagePage.evaluate(() => document.getElementById("stage-viewport").scrollTop > 200));
+  await stagePage.locator('#links a[href="#c4-dynamic"]').click();
+  await stagePage.waitForFunction(() => location.hash === "#c4-dynamic");
+  await waitZoomDone();
+  assert.deepEqual(await readStageTop(), { top: 0, left: 0, zoom: "100%", titleVisible: true });
+
+  // 2. Zoomed/scrolled diagram -> another tall diagram via search resets #stage-viewport to (0, 0).
+  await zoomMaxAndScroll();
+  await stagePage.locator("#query").fill("c4-comp");
+  await stagePage.waitForFunction(() => location.hash === "#c4-component");
+  await waitZoomDone();
+  assert.deepEqual(await readStageTop(), { top: 0, left: 0, zoom: "100%", titleVisible: true });
+
+  // 3. Narrowing the search while the active diagram stays the same preserves #stage-viewport scroll and zoom.
+  await stagePage.locator("#zoom-in").click();
+  await waitZoomDone();
+  await stagePage.evaluate(() => {
+    const vp = document.getElementById("stage-viewport");
+    vp.scrollTo(0, 220);
+  });
+  await stagePage.locator("#query").fill("c4-compo");
+  await waitZoomDone();
+  const keptWhileFiltering = await stagePage.evaluate(() => {
+    const vp = document.getElementById("stage-viewport");
+    return {
+      hash: location.hash,
+      top: Math.round(vp.scrollTop),
+      zoom: document.getElementById("zoom-reset").textContent,
+    };
+  });
+  assert.equal(keptWhileFiltering.hash, "#c4-component");
+  assert.equal(keptWhileFiltering.zoom, "125%");
+  assert.equal(keptWhileFiltering.top, 220);
+
+  // 4. Step zoom-out keeps zoomed pan, while explicit Reset zoom returns to 100% at (0, 0) with title visible.
+  await stagePage.locator("#query").fill("");
+  await stagePage.locator('#links a[href="#c4-component"]').click();
+  await stagePage.waitForFunction(() => location.hash === "#c4-component");
+  await zoomMaxAndScroll();
+  await stagePage.locator("#zoom-out").click();
+  await waitZoomDone();
+  const afterStepOut = await stagePage.evaluate(() => ({
+    zoom: document.getElementById("zoom-reset").textContent,
+    top: Math.round(document.getElementById("stage-viewport").scrollTop),
+  }));
+  assert.equal(afterStepOut.zoom, "200%");
+  assert(afterStepOut.top > 100);
+  await stagePage.locator("#zoom-reset").click();
+  await waitZoomDone();
+  assert.deepEqual(await readStageTop(), { top: 0, left: 0, zoom: "100%", titleVisible: true });
+
   assert.deepEqual(errors, []);
 });
