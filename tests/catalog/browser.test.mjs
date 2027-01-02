@@ -79,6 +79,73 @@ test("the single-file catalog works without the checkout or network", async (t) 
   assert.equal(await page.locator("#install-hero").isVisible(), true);
   assert.equal(await page.locator("#toggle-install").getAttribute("aria-expanded"), "true");
 
+  // Copy results belong to one visit to the selected install command.
+  const installs = await page.evaluate(async () => {
+    const tab = host => document.querySelector('[data-install-host="' + host + '"]');
+    const byId = id => document.getElementById(id);
+    const previous = navigator.clipboard.writeText;
+    const pending = [];
+    navigator.clipboard.writeText = text => new Promise((resolve, reject) => pending.push({text, resolve, reject}));
+    const result = async (outcome, changes, switchDiagram = false) => {
+      tab("claude").click();
+      byId("copy-install").click();
+      const request = pending.shift();
+      for (const host of changes) tab(host).click();
+      if (switchDiagram) {
+        const target = location.hash === "#uml-class" ? "#c4-context" : "#uml-class";
+        await new Promise((done) => {
+          window.addEventListener("hashchange", done, { once: true });
+          document.querySelector('#links a[href="' + target + '"]').click();
+        });
+      }
+      if (outcome === "reject") request.reject(new Error("Blocked clipboard"));
+      else request.resolve();
+      await Promise.resolve();
+      await Promise.resolve();
+      const manual = byId("manual");
+      const field = byId("manual-text");
+      const state = {
+        selected: byId("install-cmd").textContent,
+        requested: request.text,
+        diagram: byId("name").textContent,
+        manual: manual.open ? field.value : null,
+        fullySelected: manual.open && field.selectionStart === 0 && field.selectionEnd === field.value.length,
+        notice: byId("notice").textContent,
+      };
+      if (manual.open) manual.close();
+      return state;
+    };
+    try {
+      const different = await result("reject", ["npm"]);
+      const returned = await result("reject", ["codex", "claude"]);
+      const staleSuccess = await result("resolve", ["codex"]);
+      const same = await result("reject", ["claude"]);
+      const current = await result("resolve", []);
+      const acrossDiagram = await result("resolve", [], true);
+      // Switching install host must not discard an in-flight Copy prompt.
+      byId("copy-prompt").click();
+      const promptReq = pending.shift();
+      tab("npm").click();
+      promptReq.resolve();
+      await Promise.resolve();
+      await Promise.resolve();
+      const promptAcrossHost = byId("notice").textContent;
+      return { different, returned, staleSuccess, same, current, acrossDiagram, promptAcrossHost };
+    } finally {
+      navigator.clipboard.writeText = previous;
+    }
+  });
+  assert.notEqual(installs.different.requested, installs.different.selected);
+  assert.equal(installs.different.manual, null, "an old command must not be offered under the new host");
+  assert.equal(installs.returned.manual, null, "returning to a host is a new visit");
+  assert.equal(installs.staleSuccess.notice, "");
+  assert.equal(installs.same.manual, installs.same.selected);
+  assert.equal(installs.same.fullySelected, true);
+  assert.equal(installs.current.notice, "Install command copied");
+  assert.equal(installs.acrossDiagram.diagram, "UML class");
+  assert.equal(installs.acrossDiagram.notice, "Install command copied");
+  assert.equal(installs.promptAcrossHost, "Agent prompt copied");
+
   // Dark mode accent and WCAG AA contrast check
   await page.locator("#toggle-theme").click();
   const darkAccent = await page.evaluate(() =>
