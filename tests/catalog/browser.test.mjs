@@ -417,6 +417,24 @@ test("the single-file catalog works without the checkout or network", async (t) 
   await promptArea.fill(wrapped);
   await includeRef.uncheck();
   assert.equal(await promptArea.inputValue(), "LEAD_WRAP\nOriginal\nTAIL_WRAP");
+
+  // Toggling the reference removes only catalog-added separators and preserves author newlines/paragraphs across cycles
+  for (const [beforeText, afterText] of [
+    ["Overview\n", ""],
+    ["Overview\n\n", ""],
+    ["Overview", "\n\nNext paragraph."],
+    ["Write the steps.", "\n\n- First\n- Second"],
+    ["Overview", "\nNext line."],
+  ]) {
+    await promptArea.fill(beforeText);
+    await includeRef.check();
+    if (afterText) await promptArea.fill((await promptArea.inputValue()) + afterText);
+    for (let cycle = 0; cycle < 3; cycle += 1) {
+      await includeRef.uncheck();
+      assert.equal(await promptArea.inputValue(), beforeText + afterText);
+      if (cycle < 2) await includeRef.check();
+    }
+  }
   // Manually deleting the block right after an author line preserves the author line and auto-unchecks
   await promptArea.fill("Author line");
   await includeRef.check();

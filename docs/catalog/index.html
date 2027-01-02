@@ -3692,12 +3692,26 @@
           includeRef: false,
           refStart: -1,
           refEnd: -1,
+          refLead: 0,
+          refTrail: 0,
           insertAt: -1,
           savedRef: null,
         };
         promptDrafts.set(example.slug, draft);
       }
       return draft;
+    }
+
+    function countTrailingNewlines(text) {
+      let count = 0;
+      while (count < text.length && text.charCodeAt(text.length - 1 - count) === 10) count += 1;
+      return count;
+    }
+
+    function countLeadingNewlines(text) {
+      let count = 0;
+      while (count < text.length && text.charCodeAt(count) === 10) count += 1;
+      return count;
     }
 
     function diffEditRange(prev, next) {
@@ -3714,13 +3728,24 @@
       return { p, editEndPrev: prev.length - s, delta: next.length - prev.length };
     }
 
-    function trackSpanThroughEdit(prev, next, start, end) {
+    function trackSpanThroughEdit(prev, next, start, end, lead = 0, trail = 0) {
       if (start < 0 || end <= start || end > prev.length) return null;
       const { p, editEndPrev, delta } = diffEditRange(prev, next);
       // 1. Edit strictly before the reference block.
-      if (editEndPrev <= start) return { start: start + delta, end: end + delta };
+      if (editEndPrev <= start) {
+        const nextStart = start + delta;
+        const leadStart = start - lead;
+        const removedLead = Math.max(0, Math.min(editEndPrev, start) - Math.max(p, leadStart));
+        const nextLead = Math.min(lead - removedLead, countTrailingNewlines(next.slice(0, nextStart)));
+        return { start: nextStart, end: end + delta, lead: nextLead, trail };
+      }
       // 2. Edit strictly after the reference block.
-      if (p >= end) return { start, end };
+      if (p >= end) {
+        const trailEnd = end + trail;
+        const removedTrail = Math.max(0, Math.min(editEndPrev, trailEnd) - Math.max(p, end));
+        const nextTrail = Math.min(trail - removedTrail, countLeadingNewlines(next.slice(end)));
+        return { start, end, lead, trail: nextTrail };
+      }
       // 3. Edit strictly inside the reference block: keep heading/fence intact and require surviving body text.
       if (
         p >= start &&
@@ -3729,7 +3754,7 @@
       ) {
         const nextEnd = end + delta;
         if (nextEnd > start && isTrackedReferenceBlock(next.slice(start, nextEnd))) {
-          return { start, end: nextEnd };
+          return { start, end: nextEnd, lead, trail };
         }
         return null;
       }
@@ -3744,7 +3769,15 @@
           if (best < 0 || Math.abs(hit - start) < Math.abs(best - start)) best = hit;
           from = hit + 1;
         }
-        if (best >= 0) return { start: best, end: best + prevSlice.length };
+        if (best >= 0) {
+          const nextEnd = best + prevSlice.length;
+          return {
+            start: best,
+            end: nextEnd,
+            lead: Math.min(lead, countTrailingNewlines(next.slice(0, best))),
+            trail: Math.min(trail, countLeadingNewlines(next.slice(nextEnd))),
+          };
+        }
       }
       // 5. Full replacement or ambiguous boundary: keep user input as author draft and clear tracked span.
       return null;
@@ -3782,25 +3815,27 @@
         draft.text = before + lead + rawBlock + trail + after;
         draft.refStart = before.length + lead.length;
         draft.refEnd = draft.refStart + rawBlock.length;
+        draft.refLead = lead.length;
+        draft.refTrail = trail.length;
         draft.insertAt = -1;
         draft.includeRef = true;
       } else {
         if (draft.refStart >= 0 && draft.refEnd > draft.refStart && draft.refEnd <= draft.text.length) {
           draft.savedRef = draft.text.slice(draft.refStart, draft.refEnd);
-          let before = draft.text.slice(0, draft.refStart);
-          let after = draft.text.slice(draft.refEnd);
-          if (before.length > 0) {
-            before = before.replace(/\n{1,2}$/, "");
-            if (after.startsWith("\n\n")) after = after.slice(1);
-          } else if (after.length > 0) {
-            after = after.replace(/^\n{1,2}/, "");
-          }
-          const joiner = before && after && !before.endsWith("\n") && !after.startsWith("\n") ? "\n" : "";
-          draft.text = before + joiner + after;
-          draft.insertAt = before.length;
+          const before = draft.text.slice(0, draft.refStart);
+          const after = draft.text.slice(draft.refEnd);
+          const leadCut = Math.min(draft.refLead, countTrailingNewlines(before));
+          const trailCut = Math.min(draft.refTrail, countLeadingNewlines(after));
+          const cleanBefore = before.slice(0, before.length - leadCut);
+          const cleanAfter = after.slice(trailCut);
+          const joiner = cleanBefore && cleanAfter && !cleanBefore.endsWith("\n") && !cleanAfter.startsWith("\n") ? "\n" : "";
+          draft.text = cleanBefore + joiner + cleanAfter;
+          draft.insertAt = cleanBefore.length;
         }
         draft.refStart = -1;
         draft.refEnd = -1;
+        draft.refLead = 0;
+        draft.refTrail = 0;
         draft.includeRef = false;
       }
       syncPromptArea();
@@ -3812,14 +3847,18 @@
       const prev = draft.text;
       const next = promptArea.value;
       if (draft.includeRef && draft.refStart >= 0 && draft.refEnd > draft.refStart) {
-        const tracked = trackSpanThroughEdit(prev, next, draft.refStart, draft.refEnd);
+        const tracked = trackSpanThroughEdit(prev, next, draft.refStart, draft.refEnd, draft.refLead, draft.refTrail);
         if (tracked) {
           draft.refStart = tracked.start;
           draft.refEnd = tracked.end;
+          draft.refLead = tracked.lead;
+          draft.refTrail = tracked.trail;
         } else {
           draft.savedRef = prev.slice(draft.refStart, draft.refEnd);
           draft.refStart = -1;
           draft.refEnd = -1;
+          draft.refLead = 0;
+          draft.refTrail = 0;
           draft.insertAt = next.length;
           draft.includeRef = false;
           promptIncludeRef.checked = false;
