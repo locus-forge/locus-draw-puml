@@ -1022,9 +1022,12 @@
       npm: "npm install @locus-forge/locus-draw-puml",
     };
     let activeInstallHost = "codex";
+    let installVisit = 0;
     document.querySelectorAll("[data-install-host]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        activeInstallHost = btn.dataset.installHost || "codex";
+        const host = btn.dataset.installHost || "codex";
+        if (host !== activeInstallHost) installVisit += 1;
+        activeInstallHost = host;
         byId("install-cmd").textContent = INSTALL_COMMANDS[activeInstallHost];
         document.querySelectorAll("[data-install-host]").forEach((other) => {
           other.setAttribute("aria-pressed", String(other === btn));
@@ -1032,7 +1035,7 @@
       });
     });
     byId("copy-install").addEventListener("click", () => {
-      copy(INSTALL_COMMANDS[activeInstallHost], "Install command copied");
+      copy(INSTALL_COMMANDS[activeInstallHost], "Install command copied", { installVisit });
     });
     byId("toggle-install").addEventListener("click", () => {
       const hero = byId("install-hero");
@@ -2024,6 +2027,7 @@
 
     function isCopyContextCurrent(token, scope) {
       if (token !== copySeq) return false;
+      if (scope.installVisit !== undefined && scope.installVisit !== installVisit) return false;
       if (scope.visit !== undefined && scope.visit !== exampleVisit) return false;
       if (scope.popoverSeq && (popover.hidden || popoverSeq !== scope.popoverSeq)) return false;
       return true;
