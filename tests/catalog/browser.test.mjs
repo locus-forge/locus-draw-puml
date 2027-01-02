@@ -1201,5 +1201,95 @@ test("the single-file catalog works without the checkout or network", async (t) 
   await waitZoomDone();
   assert.deepEqual(await readStageTop(), { top: 0, left: 0, zoom: "100%", titleVisible: true });
 
+  // Switching diagrams via Back/Forward or hashchange closes stale diagram-bound modals (#viewer, #instructions)
+  // while keeping same-diagram views, Escape focus restore, and intentional #manual copy snapshots intact.
+  const modalPage = await browser.newPage({ offline: true, viewport: { width: 1280, height: 900 } });
+  t.after(() => modalPage.close());
+  modalPage.setDefaultTimeout(5_000);
+  modalPage.on("pageerror", (error) => errors.push(error.message));
+  modalPage.on("request", (request) => {
+    if (/^(file|https?):/.test(request.url()) && !request.url().startsWith(url)) errors.push(request.url());
+  });
+  await modalPage.addInitScript(() => {
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText: () => Promise.reject(new Error("Blocked modal test")) },
+    });
+  });
+  await modalPage.goto(`${url}#c4-context`);
+  await modalPage.locator("#zoom").click();
+  await modalPage.waitForFunction(() => document.getElementById("viewer").open === true);
+  // Same-example percent-encoded hash must not close the active viewer.
+  await modalPage.evaluate(() => new Promise((done) => {
+    window.addEventListener("hashchange", done, { once: true });
+    location.hash = "#%634-context";
+  }));
+  assert.equal(await modalPage.evaluate(() => document.getElementById("viewer").open), true);
+  await modalPage.keyboard.press("Escape");
+  assert.equal(await modalPage.evaluate(() => document.activeElement?.id), "zoom");
+
+  // Switching via Back/Forward closes stale #viewer, restores focus to #name, and re-opening shows current PNG/alt.
+  await modalPage.evaluate(() => new Promise((done) => {
+    window.addEventListener("hashchange", done, { once: true });
+    location.hash = "#uml-class";
+  }));
+  await modalPage.locator("#zoom").click();
+  await modalPage.waitForFunction(() => document.getElementById("viewer").open === true);
+  const umlSrc = await modalPage.evaluate(() => document.getElementById("large").src);
+  await modalPage.goBack();
+  await modalPage.waitForFunction(() => location.hash === "#%634-context");
+  assert.deepEqual(await modalPage.evaluate(() => ({
+    name: document.getElementById("name").textContent,
+    viewerOpen: document.getElementById("viewer").open,
+    activeId: document.activeElement?.id || "",
+  })), { name: "C4 context", viewerOpen: false, activeId: "name" });
+  await modalPage.locator("#zoom").click();
+  await modalPage.waitForFunction(() => document.getElementById("viewer").open === true);
+  const c4Viewer = await modalPage.evaluate((prevSrc) => ({
+    name: document.getElementById("viewer-name").textContent,
+    altOk: document.getElementById("large").alt.startsWith("C4 context."),
+    srcChanged: document.getElementById("large").src !== prevSrc,
+  }), umlSrc);
+  assert.deepEqual(c4Viewer, { name: "C4 context", altOk: true, srcChanged: true });
+  await modalPage.goForward();
+  await modalPage.waitForFunction(() => location.hash === "#uml-class");
+  assert.equal(await modalPage.evaluate(() => document.getElementById("viewer").open), false);
+
+  // Switching via percent-encoded hash closes stale #instructions and re-opening shows updated CLI command.
+  await modalPage.locator("#help").click();
+  await modalPage.waitForFunction(() => document.getElementById("instructions").open === true);
+  await modalPage.evaluate(() => new Promise((done) => {
+    window.addEventListener("hashchange", done, { once: true });
+    location.hash = "#%73equence";
+  }));
+  assert.deepEqual(await modalPage.evaluate(() => ({
+    name: document.getElementById("name").textContent,
+    instructionsOpen: document.getElementById("instructions").open,
+    activeId: document.activeElement?.id || "",
+  })), { name: "Sequence", instructionsOpen: false, activeId: "name" });
+  await modalPage.locator("#help").click();
+  await modalPage.waitForFunction(() => document.getElementById("instructions").open === true);
+  assert((await modalPage.locator("#command").textContent()).endsWith("sequence.puml"));
+  await modalPage.keyboard.press("Escape");
+
+  // Blocked clipboard #manual snapshot and unsaved prompt draft stay intact across Back/Forward.
+  const unsavedDraft = "Keep this unsaved manual snapshot";
+  await modalPage.locator("#prompt-area").fill(unsavedDraft);
+  await modalPage.locator("#copy-prompt").click();
+  await modalPage.waitForFunction(() => document.getElementById("manual").open === true);
+  await modalPage.goBack();
+  await modalPage.waitForFunction(() => location.hash === "#uml-class");
+  assert.deepEqual(await modalPage.evaluate(() => {
+    const field = document.getElementById("manual-text");
+    return {
+      manualOpen: document.getElementById("manual").open,
+      manualText: field.value,
+      fullSelected: field.selectionStart === 0 && field.selectionEnd === field.value.length,
+    };
+  }), { manualOpen: true, manualText: unsavedDraft, fullSelected: true });
+  await modalPage.keyboard.press("Escape");
+  await modalPage.goForward();
+  await modalPage.waitForFunction(() => location.hash === "#%73equence");
+  assert.equal(await modalPage.locator("#prompt-area").inputValue(), unsavedDraft);
+
   assert.deepEqual(errors, []);
 });
